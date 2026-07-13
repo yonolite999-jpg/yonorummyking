@@ -273,9 +273,9 @@ function Index() {
           </div>
           <div className="top3-grid">
             {[
-              { rank: 1, cls: "gold-rank", name: "Saga Slots", img: "https://i.ibb.co/b55wNKN5/logo-26.png", chip: "vip", chipText: "VIP" },
-              { rank: 2, cls: "silver-rank", name: "Boss Rummy", img: "https://i.ibb.co/XM0ysYV/693b9926245fa.png", chip: "top", chipText: "TOP" },
-              { rank: 3, cls: "bronze-rank", name: "Rumble Rummy", img: "https://i.ibb.co/mr8GyZRw/logo-8.png", chip: "top", chipText: "TOP" },
+              { rank: 1, cls: "gold-rank", name: "Saga Slots", img: "https://i.ibb.co/b55wNKN5/logo-26.png", url: TELEGRAM, chip: "vip", chipText: "VIP" },
+              { rank: 2, cls: "silver-rank", name: "Boss Rummy", img: "https://i.ibb.co/XM0ysYV/693b9926245fa.png", url: TELEGRAM, chip: "top", chipText: "TOP" },
+              { rank: 3, cls: "bronze-rank", name: "Rumble Rummy", img: "https://i.ibb.co/mr8GyZRw/logo-8.png", url: TELEGRAM, chip: "top", chipText: "TOP" },
             ].map((t) => (
               <div key={t.rank} className={`top3-card ${t.cls}`}>
                 <div className="rank">{t.rank}</div>
@@ -284,7 +284,7 @@ function Index() {
                 <h4>{t.name}</h4>
                 <div className="bonus">₹100 - ₹500</div>
                 <div className="min">Min Withdraw ₹100</div>
-                <button className="btn btn-download" onClick={() => downloadApp(t.name)}>Download</button>
+                <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
               </div>
             ))}
           </div>
@@ -338,7 +338,7 @@ function Index() {
                     <div className="bonus-row">Sign Up Bonus</div>
                     <div className="bonus-val">₹{app.bonusLow} - ₹{app.bonusHigh}</div>
                     <div className="min-row">Min. Withdrawal <strong>₹{app.min}</strong></div>
-                    <button className="btn btn-download" onClick={() => downloadApp(app.name)}>Download</button>
+                    <button className="btn btn-download" onClick={() => downloadApp(app)}>Download</button>
                   </div>
                 );
               })}
