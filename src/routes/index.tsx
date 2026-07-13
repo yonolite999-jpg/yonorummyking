@@ -12,6 +12,7 @@ type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
 type App = {
   name: string;
   img: string;
+  url?: string;
   tag?: Tag;
   bonusLow: number;
   bonusHigh: number;
@@ -151,9 +152,9 @@ function Index() {
     });
   };
 
-  const downloadApp = (name: string) => {
-    showToast(`Preparing download for ${name}...`);
-    window.setTimeout(() => window.open(TELEGRAM, "_blank"), 700);
+  const downloadApp = (app: { name: string; url?: string }) => {
+    showToast(`Preparing download for ${app.name}...`);
+    window.setTimeout(() => window.open(app.url || TELEGRAM, "_blank"), 700);
   };
 
   const filtered = useMemo(() => {
