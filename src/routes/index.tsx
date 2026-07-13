@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_APPS,
@@ -10,6 +10,7 @@ import {
   applyAppOverrides,
   applyTop3Overrides,
   loadOverrides,
+  slugify,
   type Tag,
 } from "@/lib/apps-data";
 
@@ -230,9 +231,15 @@ function Index() {
             {top3.map((t) => (
               <div key={t.rank} className={`top3-card ${t.cls}`}>
                 <div className="rank">{t.rank}</div>
-                <img src={t.img} alt={t.name} />
+                <Link to="/app/$slug" params={{ slug: slugify(t.name) }}>
+                  <img src={t.img} alt={t.name} style={{ cursor: "pointer" }} />
+                </Link>
                 <span className={`chip ${t.chip}`}>{t.chipText}</span>
-                <h4>{t.name}</h4>
+                <h4>
+                  <Link to="/app/$slug" params={{ slug: slugify(t.name) }} style={{ color: "inherit", textDecoration: "none" }}>
+                    {t.name}
+                  </Link>
+                </h4>
                 <div className="bonus">₹100 - ₹500</div>
                 <div className="min">Min Withdraw ₹100</div>
                 <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
@@ -283,13 +290,22 @@ function Index() {
                   <div className="app-card" key={app.name}>
                     <div className="num">{i + 1}</div>
                     <div className={`heart${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)}>{isSaved ? "♥" : "♡"}</div>
-                    <img src={app.img} alt={app.name} loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                    <Link to="/app/$slug" params={{ slug: slugify(app.name) }}>
+                      <img src={app.img} alt={app.name} loading="lazy" style={{ cursor: "pointer" }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                    </Link>
                     {tagInfo && <span className={`chip ${tagInfo.cls}`}>{tagInfo.text}</span>}
-                    <h5>{app.name}</h5>
+                    <h5>
+                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} style={{ color: "inherit", textDecoration: "none" }}>
+                        {app.name}
+                      </Link>
+                    </h5>
                     <div className="bonus-row">Sign Up Bonus</div>
                     <div className="bonus-val">₹{app.bonusLow} - ₹{app.bonusHigh}</div>
                     <div className="min-row">Min. Withdrawal <strong>₹{app.min}</strong></div>
-                    <button className="btn btn-download" onClick={() => downloadApp(app)}>Download</button>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="btn btn-download" style={{ flex: 1 }} onClick={() => downloadApp(app)}>Download</button>
+                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline" style={{ padding: "8px 12px", fontSize: 13 }}>Details</Link>
+                    </div>
                   </div>
                 );
               })}
