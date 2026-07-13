@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import yonoCss from "../yono.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -77,21 +78,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "YONO GAMES EMPIRE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus" },
+      { name: "description", content: "YONO GAMES EMPIRE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus." },
+      { name: "keywords", content: "Yono Games Empire, Yono Rummy, Yono Slots, Yono VIP, Yono 777, All Yono Apps, Yono Rummy 2026, rummy bonus, yono app list" },
+      { name: "author", content: "YONO GAMES EMPIRE" },
+      { property: "og:title", content: "YONO GAMES EMPIRE — Download All Yono Apps" },
+      { property: "og:description", content: "Download all Yono real money gaming apps in one place — ₹55 to ₹500 sign up bonus." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "stylesheet", href: yonoCss },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" },
+      { rel: "icon", href: "/logo.jpg", type: "image/jpeg" },
     ],
   }),
   shellComponent: RootShell,
