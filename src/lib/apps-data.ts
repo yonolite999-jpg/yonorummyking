@@ -124,3 +124,11 @@ export function applyTop3Overrides(items: Top3Item[], o: Overrides): Top3Item[] 
     return { ...t, name: ov.name?.trim() ? ov.name : t.name, url: ov.url?.trim() ? ov.url : t.url };
   });
 }
+
+export function slugify(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export function findAppBySlug(apps: App[], slug: string): App | undefined {
+  return apps.find((a) => slugify(a.name) === slug);
+}
