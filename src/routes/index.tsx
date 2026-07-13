@@ -176,9 +176,9 @@ function Index() {
         <div className="announce-bar">
           <div className="announce-inner">
             <span className="pulse-dot"></span>
-            <marquee behavior="scroll" direction="left" scrollAmount={5}>
+            <div className="announce-scroll">
               Welcome to YONO GAMES EMPIRE — India's No.1 platform for Yono Rummy, Slots & Arcade apps. Join our Telegram & WhatsApp for daily new app updates and instant bonuses!
-            </marquee>
+            </div>
             <button className="announce-close" onClick={() => setAnnounce(false)}>&times;</button>
           </div>
         </div>
