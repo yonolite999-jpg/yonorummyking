@@ -12,7 +12,6 @@ import {
   type Overrides,
   type App,
   type Tag,
-  TELEGRAM,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/admin")({
@@ -321,7 +320,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
             <h2 style={sectionTitle}>Added Apps ({added.length})</h2>
             <div style={{ display: "grid", gap: 10 }}>
               {added.map((a, index) => (
-                <div key={a.name} style={row}>
+                <div key={index} style={row}>
                   <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
                   <div style={{ flex: 1, minWidth: 240, display: "grid", gap: 8 }}>
                     <input aria-label={`${a.name} name`} style={input} value={a.name} onChange={(e) => updateAdded(index, { name: e.target.value })} />
