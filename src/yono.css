@@ -637,36 +637,40 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 
 .apps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 18px;
+  grid-template-columns: 1fr;
+  gap: 14px;
 }
 .app-card {
   background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
   border: 1px solid var(--border-2);
-  border-radius: var(--radius-md);
-  padding: 18px 16px;
-  text-align: center;
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  text-align: left;
   position: relative;
+  display: grid;
+  grid-template-columns: 28px 96px 1fr auto;
+  align-items: center;
+  gap: 18px;
   transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
 }
 .app-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
   border-color: var(--gold-400);
   box-shadow: var(--shadow-gold);
 }
 .app-card .num {
-  position: absolute;
-  top: 10px; left: 12px;
+  position: static;
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 14px;
+  font-size: 22px;
   color: var(--text-muted);
-  background: rgba(0,0,0,0.35);
-  padding: 2px 8px;
-  border-radius: 999px;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  text-align: center;
 }
 .app-card .heart {
   position: absolute;
-  top: 10px; right: 12px;
+  bottom: 12px; right: 18px;
   font-size: 18px;
   color: var(--text-muted);
   cursor: pointer;
@@ -676,36 +680,42 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .app-card .heart.active { color: #ff5f5f; }
 .app-card .heart:hover { transform: scale(1.15); }
 .app-card img {
-  width: 80px; height: 80px;
+  width: 96px; height: 96px;
   border-radius: 18px;
-  margin: 8px auto 12px;
+  margin: 0;
   object-fit: cover;
   box-shadow: 0 6px 16px rgba(0,0,0,0.35);
 }
+.app-card .chip { position: absolute; top: 8px; left: 46px; }
+.app-card .card-info { min-width: 0; }
 .app-card h5 {
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .app-card .bonus-row {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--gold-300);
+  margin-bottom: 4px;
+  display: flex; align-items: center; gap: 6px;
 }
 .app-card .bonus-val {
-  font-family: 'Bebas Neue', sans-serif;
-  color: var(--gold-300);
-  font-size: 18px;
-  letter-spacing: 0.5px;
-  margin-bottom: 12px;
+  display: none;
 }
 .app-card .min-row {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--gold-300);
+  margin-bottom: 0;
+  display: flex; align-items: center; gap: 6px;
 }
 .app-card .min-row strong { color: var(--green-400); font-weight: 600; }
+.app-card .card-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.app-card .card-actions .btn-download { width: auto; padding: 14px 28px; font-size: 15px; }
+.app-card .card-actions .btn-outline { padding: 6px 14px; font-size: 12px; text-align: center; }
 
 .empty-state {
   text-align: center;
@@ -963,9 +973,15 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 @media (max-width: 560px) {
   .stats-grid { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr; }
-  .apps-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .app-card { padding: 14px 10px; }
-  .app-card img { width: 64px; height: 64px; }
+  .apps-grid { grid-template-columns: 1fr; gap: 10px; }
+  .app-card { padding: 12px 12px; grid-template-columns: 22px 72px 1fr auto; gap: 10px; }
+  .app-card img { width: 72px; height: 72px; border-radius: 14px; }
+  .app-card h5 { font-size: 16px; }
+  .app-card .bonus-row, .app-card .min-row { font-size: 12px; }
+  .app-card .card-actions .btn-download { padding: 10px 16px; font-size: 13px; }
+  .app-card .card-actions .btn-outline { display: none; }
+  .app-card .heart { display: none; }
+  .app-card .chip { left: 40px; top: 4px; font-size: 10px; padding: 2px 6px; }
   .section { padding: 50px 0 20px; }
   .hero { padding: 40px 0 60px; }
   .hero-title { font-size: 34px; }

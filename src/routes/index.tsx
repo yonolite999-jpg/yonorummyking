@@ -294,17 +294,18 @@ function Index() {
                       <img src={app.img} alt={app.name} loading="lazy" style={{ cursor: "pointer" }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
                     </Link>
                     {tagInfo && <span className={`chip ${tagInfo.cls}`}>{tagInfo.text}</span>}
-                    <h5>
-                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} style={{ color: "inherit", textDecoration: "none" }}>
-                        {app.name}
-                      </Link>
-                    </h5>
-                    <div className="bonus-row">Sign Up Bonus</div>
-                    <div className="bonus-val">₹{app.bonusLow} - ₹{app.bonusHigh}</div>
-                    <div className="min-row">Min. Withdrawal <strong>₹{app.min}</strong></div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button className="btn btn-download" style={{ flex: 1 }} onClick={() => downloadApp(app)}>Download</button>
-                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline" style={{ padding: "8px 12px", fontSize: 13 }}>Details</Link>
+                    <div className="card-info">
+                      <h5>
+                        <Link to="/app/$slug" params={{ slug: slugify(app.name) }} style={{ color: "inherit", textDecoration: "none" }}>
+                          {app.name}
+                        </Link>
+                      </h5>
+                      <div className="bonus-row">🎁 Sign Up Bonus ₹{app.bonusLow}-{app.bonusHigh}</div>
+                      <div className="min-row">🏦 Min. Withdrawal ₹{app.min}</div>
+                    </div>
+                    <div className="card-actions">
+                      <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
+                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
                     </div>
                   </div>
                 );
