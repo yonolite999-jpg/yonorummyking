@@ -973,9 +973,15 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 @media (max-width: 560px) {
   .stats-grid { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr; }
-  .apps-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .app-card { padding: 14px 10px; }
-  .app-card img { width: 64px; height: 64px; }
+  .apps-grid { grid-template-columns: 1fr; gap: 10px; }
+  .app-card { padding: 12px 12px; grid-template-columns: 22px 72px 1fr auto; gap: 10px; }
+  .app-card img { width: 72px; height: 72px; border-radius: 14px; }
+  .app-card h5 { font-size: 16px; }
+  .app-card .bonus-row, .app-card .min-row { font-size: 12px; }
+  .app-card .card-actions .btn-download { padding: 10px 16px; font-size: 13px; }
+  .app-card .card-actions .btn-outline { display: none; }
+  .app-card .heart { display: none; }
+  .app-card .chip { left: 40px; top: 4px; font-size: 10px; padding: 2px 6px; }
   .section { padding: 50px 0 20px; }
   .hero { padding: 40px 0 60px; }
   .hero-title { font-size: 34px; }
