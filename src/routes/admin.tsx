@@ -22,6 +22,51 @@ export const Route = createFileRoute("/admin")({
 
 const PASS_KEY = "yge_admin_ok";
 const ADMIN_PASSWORD = "yono-admin"; // change locally then save; edits stay in this browser
+const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 100, bonusHigh: 500, min: 100 };
+
+function isWebUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("Please select an image file"));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      reject(new Error("Image must be smaller than 8 MB"));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read this image"));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("This image format is not supported"));
+      image.onload = () => {
+        const maxSide = 512;
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("Could not process this image"));
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/webp", 0.82));
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function Admin() {
   const [ok, setOk] = useState(false);
@@ -79,9 +124,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [q, setQ] = useState("");
   const [saved, setSaved] = useState(false);
   const [added, setAdded] = useState<App[]>([]);
-  const emptyForm: App = { name: "", img: "", url: TELEGRAM, bonusLow: 100, bonusHigh: 500, min: 100 };
-  const [form, setForm] = useState<App>(emptyForm);
+  const [form, setForm] = useState<App>(EMPTY_APP);
   const [formErr, setFormErr] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setAppOv(loadOverrides(OVERRIDES_KEY));
@@ -102,7 +147,10 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const addApp = () => {
     setFormErr("");
     if (!form.name.trim()) { setFormErr("Name is required"); return; }
-    if (!form.img.trim()) { setFormErr("Image URL is required"); return; }
+    if (!form.img.trim()) { setFormErr("Upload an image or enter an image URL"); return; }
+    if (!form.img.startsWith("data:image/") && !isWebUrl(form.img.trim())) { setFormErr("Enter a valid image URL"); return; }
+    if (!form.url?.trim()) { setFormErr("Download URL is required"); return; }
+    if (!isWebUrl(form.url.trim())) { setFormErr("Enter a valid http:// or https:// download URL"); return; }
     const all = [...added, ...DEFAULT_APPS];
     if (all.some((a) => a.name.toLowerCase() === form.name.trim().toLowerCase())) {
       setFormErr("An app with this name already exists");
@@ -112,7 +160,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       ...form,
       name: form.name.trim(),
       img: form.img.trim(),
-      url: form.url?.trim() || TELEGRAM,
+      url: form.url.trim(),
       bonusLow: Number(form.bonusLow) || 0,
       bonusHigh: Number(form.bonusHigh) || 0,
       min: Number(form.min) || 100,
@@ -120,17 +168,57 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       category: form.tag === "new" ? "new" : undefined,
     };
     const next = [newApp, ...added];
+    if (!saveAddedApps(next)) {
+      setFormErr("Could not save. The browser storage is full; try a smaller image.");
+      return;
+    }
     setAdded(next);
-    saveAddedApps(next);
-    setForm(emptyForm);
+    setForm(EMPTY_APP);
     flash();
+  };
+
+  const uploadFormImage = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    setFormErr("");
+    try {
+      const img = await compressImage(file);
+      setForm((current) => ({ ...current, img }));
+    } catch (error) {
+      setFormErr(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const updateAdded = (index: number, patch: Partial<App>) => {
+    const next = added.map((app, appIndex) => appIndex === index ? { ...app, ...patch } : app);
+    if (!saveAddedApps(next)) {
+      setFormErr("Could not save. The browser storage is full.");
+      return;
+    }
+    setAdded(next);
+    flash();
+  };
+
+  const uploadAddedImage = async (index: number, file?: File) => {
+    if (!file) return;
+    setFormErr("");
+    try {
+      updateAdded(index, { img: await compressImage(file) });
+    } catch (error) {
+      setFormErr(error instanceof Error ? error.message : "Image upload failed");
+    }
   };
 
   const removeAdded = (name: string) => {
     if (!confirm(`Remove "${name}"?`)) return;
     const next = added.filter((a) => a.name !== name);
+    if (!saveAddedApps(next)) {
+      setFormErr("Could not update browser storage.");
+      return;
+    }
     setAdded(next);
-    saveAddedApps(next);
     flash();
   };
 
@@ -199,8 +287,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         <div style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
           <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
             <label style={lbl}>Name<input style={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="App name" /></label>
-            <label style={lbl}>Image URL<input style={input} value={form.img} onChange={(e) => setForm({ ...form, img: e.target.value })} placeholder="https://..." /></label>
-            <label style={lbl}>Download URL<input style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://..." /></label>
+            <label style={lbl}>Image URL (optional if uploading)<input style={input} value={form.img.startsWith("data:image/") ? "" : form.img} onChange={(e) => setForm({ ...form, img: e.target.value })} placeholder="https://example.com/logo.png" /></label>
+            <label style={lbl}>Download URL *<input type="url" style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://example.com/app.apk" /></label>
             <label style={lbl}>Tag
               <select style={input} value={form.tag ?? ""} onChange={(e) => setForm({ ...form, tag: (e.target.value || undefined) as Tag | undefined })}>
                 <option value="">None</option>
@@ -216,7 +304,14 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
             <label style={lbl}>Bonus High (₹)<input type="number" style={input} value={form.bonusHigh} onChange={(e) => setForm({ ...form, bonusHigh: Number(e.target.value) })} /></label>
             <label style={lbl}>Min. Withdrawal (₹)<input type="number" style={input} value={form.min} onChange={(e) => setForm({ ...form, min: Number(e.target.value) })} /></label>
           </div>
-          {form.img && <img src={form.img} alt="preview" style={{ ...thumb, width: 60, height: 60 }} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />}
+          <div style={uploadBox}>
+            {form.img ? <img key={form.img} src={form.img} alt="App logo preview" style={{ ...thumb, width: 72, height: 72 }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} /> : <div style={uploadPlaceholder}>No image</div>}
+            <label style={uploadButton}>
+              {uploading ? "Processing…" : "Upload image"}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => void uploadFormImage(e.target.files?.[0])} style={{ display: "none" }} />
+            </label>
+            <span style={{ color: "#94a3b8", fontSize: 12 }}>PNG, JPG or WebP · automatically optimized</span>
+          </div>
           {formErr && <div style={{ color: "#f87171", fontSize: 13 }}>{formErr}</div>}
           <div><button onClick={addApp} style={btnPrimary}>Add App</button></div>
         </div>
@@ -225,14 +320,17 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
           <>
             <h2 style={sectionTitle}>Added Apps ({added.length})</h2>
             <div style={{ display: "grid", gap: 10 }}>
-              {added.map((a) => (
+              {added.map((a, index) => (
                 <div key={a.name} style={row}>
                   <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
-                  <div style={{ flex: 1, minWidth: 160 }}>
-                    <div style={{ color: "#e2e8f0", fontWeight: 600 }}>{a.name}</div>
+                  <div style={{ flex: 1, minWidth: 240, display: "grid", gap: 8 }}>
+                    <input aria-label={`${a.name} name`} style={input} value={a.name} onChange={(e) => updateAdded(index, { name: e.target.value })} />
+                    <input aria-label={`${a.name} image URL`} style={input} value={a.img.startsWith("data:image/") ? "Uploaded image" : a.img} onFocus={(e) => { if (a.img.startsWith("data:image/")) e.currentTarget.select(); }} onChange={(e) => updateAdded(index, { img: e.target.value === "Uploaded image" ? a.img : e.target.value })} />
+                    <input aria-label={`${a.name} download URL`} type="url" style={input} value={a.url ?? ""} onChange={(e) => updateAdded(index, { url: e.target.value })} placeholder="Download URL" />
                     <div style={{ color: "#94a3b8", fontSize: 12 }}>₹{a.bonusLow}-{a.bonusHigh} · Min ₹{a.min} {a.tag ? `· ${a.tag.toUpperCase()}` : ""}</div>
-                    <div style={{ color: "#64748b", fontSize: 11, wordBreak: "break-all" }}>{a.url}</div>
                   </div>
+                  <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAddedImage(index, e.target.files?.[0])} style={{ display: "none" }} /></label>
+                  {a.url && isWebUrl(a.url) ? <a href={a.url} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test download</a> : <span style={invalidBadge}>URL required</span>}
                   <button style={btnDanger} onClick={() => removeAdded(a.name)}>Delete</button>
                 </div>
               ))}
@@ -302,3 +400,7 @@ const thumb: React.CSSProperties = { width: 44, height: 44, borderRadius: 8, obj
 const sectionTitle: React.CSSProperties = { fontFamily: "Bebas Neue, sans-serif", fontSize: 28, letterSpacing: 1, marginTop: 32, marginBottom: 12 };
 const savedBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#052e16", color: "#86efac", border: "1px solid #14532d", borderRadius: 8, fontSize: 14 };
 const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#94a3b8" };
+const uploadBox: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: 12, border: "1px dashed #475569", borderRadius: 8, background: "#0f172a" };
+const uploadPlaceholder: React.CSSProperties = { width: 72, height: 72, display: "grid", placeItems: "center", borderRadius: 8, background: "#1e293b", color: "#64748b", fontSize: 11 };
+const uploadButton: React.CSSProperties = { ...btnPrimary, display: "inline-block" };
+const invalidBadge: React.CSSProperties = { padding: "8px 10px", borderRadius: 8, background: "#450a0a", color: "#fecaca", fontSize: 12 };

@@ -112,8 +112,12 @@ function Index() {
   };
 
   const downloadApp = (app: { name: string; url?: string }) => {
-    showToast(`Preparing download for ${app.name}...`);
-    window.setTimeout(() => window.open(app.url || TELEGRAM, "_blank"), 700);
+    if (!app.url?.trim()) {
+      showToast(`Download link for ${app.name} is not available yet.`);
+      return;
+    }
+    showToast(`Opening ${app.name} download…`);
+    window.open(app.url, "_blank", "noopener,noreferrer");
   };
 
   const filtered = useMemo(() => {

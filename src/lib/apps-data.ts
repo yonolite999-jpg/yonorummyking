@@ -106,11 +106,14 @@ export function loadAddedApps(): App[] {
   }
 }
 
-export function saveAddedApps(apps: App[]) {
+export function saveAddedApps(apps: App[]): boolean {
   try {
     localStorage.setItem(ADDED_APPS_KEY, JSON.stringify(apps));
     window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function getAllApps(): App[] {
