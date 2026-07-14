@@ -9,6 +9,7 @@ import {
   TOP3_OVERRIDES_KEY,
   applyAppOverrides,
   applyTop3Overrides,
+  loadAddedApps,
   loadOverrides,
   slugify,
   type Tag,
@@ -56,7 +57,9 @@ function Index() {
 
   useEffect(() => {
     const refresh = () => {
-      setApps(applyAppOverrides(DEFAULT_APPS, loadOverrides(OVERRIDES_KEY)));
+      const overrides = loadOverrides(OVERRIDES_KEY);
+      const added = loadAddedApps();
+      setApps(applyAppOverrides([...added, ...DEFAULT_APPS], overrides));
       setTop3(applyTop3Overrides(DEFAULT_TOP3, loadOverrides(TOP3_OVERRIDES_KEY)));
     };
     refresh();

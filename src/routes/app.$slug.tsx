@@ -7,6 +7,7 @@ import {
   WHATSAPP,
   applyAppOverrides,
   findAppBySlug,
+  loadAddedApps,
   loadOverrides,
   slugify,
   type App,
@@ -46,7 +47,8 @@ function AppDetail() {
 
   useEffect(() => {
     const refresh = () => {
-      const apps = applyAppOverrides(DEFAULT_APPS, loadOverrides(OVERRIDES_KEY));
+      const added = loadAddedApps();
+      const apps = applyAppOverrides([...added, ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
       setApp(findAppBySlug(apps, slug));
     };
     refresh();

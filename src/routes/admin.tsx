@@ -7,7 +7,12 @@ import {
   TOP3_OVERRIDES_KEY,
   loadOverrides,
   saveOverrides,
+  loadAddedApps,
+  saveAddedApps,
   type Overrides,
+  type App,
+  type Tag,
+  TELEGRAM,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/admin")({
@@ -73,10 +78,15 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [top3Ov, setTop3Ov] = useState<Overrides>({});
   const [q, setQ] = useState("");
   const [saved, setSaved] = useState(false);
+  const [added, setAdded] = useState<App[]>([]);
+  const emptyForm: App = { name: "", img: "", url: TELEGRAM, bonusLow: 100, bonusHigh: 500, min: 100 };
+  const [form, setForm] = useState<App>(emptyForm);
+  const [formErr, setFormErr] = useState("");
 
   useEffect(() => {
     setAppOv(loadOverrides(OVERRIDES_KEY));
     setTop3Ov(loadOverrides(TOP3_OVERRIDES_KEY));
+    setAdded(loadAddedApps());
   }, []);
 
   const filteredApps = useMemo(() => {
@@ -87,6 +97,41 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const flash = () => {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1400);
+  };
+
+  const addApp = () => {
+    setFormErr("");
+    if (!form.name.trim()) { setFormErr("Name is required"); return; }
+    if (!form.img.trim()) { setFormErr("Image URL is required"); return; }
+    const all = [...added, ...DEFAULT_APPS];
+    if (all.some((a) => a.name.toLowerCase() === form.name.trim().toLowerCase())) {
+      setFormErr("An app with this name already exists");
+      return;
+    }
+    const newApp: App = {
+      ...form,
+      name: form.name.trim(),
+      img: form.img.trim(),
+      url: form.url?.trim() || TELEGRAM,
+      bonusLow: Number(form.bonusLow) || 0,
+      bonusHigh: Number(form.bonusHigh) || 0,
+      min: Number(form.min) || 100,
+      tag: form.tag || undefined,
+      category: form.tag === "new" ? "new" : undefined,
+    };
+    const next = [newApp, ...added];
+    setAdded(next);
+    saveAddedApps(next);
+    setForm(emptyForm);
+    flash();
+  };
+
+  const removeAdded = (name: string) => {
+    if (!confirm(`Remove "${name}"?`)) return;
+    const next = added.filter((a) => a.name !== name);
+    setAdded(next);
+    saveAddedApps(next);
+    flash();
   };
 
   const updateApp = (origName: string, field: "name" | "url", val: string) => {
@@ -150,6 +195,51 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
         {saved && <div style={savedBar}>✓ Saved</div>}
 
+        <h2 style={sectionTitle}>➕ Add New App</h2>
+        <div style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+            <label style={lbl}>Name<input style={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="App name" /></label>
+            <label style={lbl}>Image URL<input style={input} value={form.img} onChange={(e) => setForm({ ...form, img: e.target.value })} placeholder="https://..." /></label>
+            <label style={lbl}>Download URL<input style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://..." /></label>
+            <label style={lbl}>Tag
+              <select style={input} value={form.tag ?? ""} onChange={(e) => setForm({ ...form, tag: (e.target.value || undefined) as Tag | undefined })}>
+                <option value="">None</option>
+                <option value="new">NEW</option>
+                <option value="top">TOP</option>
+                <option value="vip">VIP</option>
+                <option value="hot">HOT</option>
+                <option value="hb">HIGH BONUS</option>
+                <option value="verified">VERIFIED</option>
+              </select>
+            </label>
+            <label style={lbl}>Bonus Low (₹)<input type="number" style={input} value={form.bonusLow} onChange={(e) => setForm({ ...form, bonusLow: Number(e.target.value) })} /></label>
+            <label style={lbl}>Bonus High (₹)<input type="number" style={input} value={form.bonusHigh} onChange={(e) => setForm({ ...form, bonusHigh: Number(e.target.value) })} /></label>
+            <label style={lbl}>Min. Withdrawal (₹)<input type="number" style={input} value={form.min} onChange={(e) => setForm({ ...form, min: Number(e.target.value) })} /></label>
+          </div>
+          {form.img && <img src={form.img} alt="preview" style={{ ...thumb, width: 60, height: 60 }} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />}
+          {formErr && <div style={{ color: "#f87171", fontSize: 13 }}>{formErr}</div>}
+          <div><button onClick={addApp} style={btnPrimary}>Add App</button></div>
+        </div>
+
+        {added.length > 0 && (
+          <>
+            <h2 style={sectionTitle}>Added Apps ({added.length})</h2>
+            <div style={{ display: "grid", gap: 10 }}>
+              {added.map((a) => (
+                <div key={a.name} style={row}>
+                  <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                  <div style={{ flex: 1, minWidth: 160 }}>
+                    <div style={{ color: "#e2e8f0", fontWeight: 600 }}>{a.name}</div>
+                    <div style={{ color: "#94a3b8", fontSize: 12 }}>₹{a.bonusLow}-{a.bonusHigh} · Min ₹{a.min} {a.tag ? `· ${a.tag.toUpperCase()}` : ""}</div>
+                    <div style={{ color: "#64748b", fontSize: 11, wordBreak: "break-all" }}>{a.url}</div>
+                  </div>
+                  <button style={btnDanger} onClick={() => removeAdded(a.name)}>Delete</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
         <h2 style={sectionTitle}>Top 3 Apps</h2>
         <div style={{ display: "grid", gap: 10 }}>
           {DEFAULT_TOP3.map((t) => {
@@ -211,3 +301,4 @@ const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "center
 const thumb: React.CSSProperties = { width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: "#0f172a" };
 const sectionTitle: React.CSSProperties = { fontFamily: "Bebas Neue, sans-serif", fontSize: 28, letterSpacing: 1, marginTop: 32, marginBottom: 12 };
 const savedBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#052e16", color: "#86efac", border: "1px solid #14532d", borderRadius: 8, fontSize: 14 };
+const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#94a3b8" };
