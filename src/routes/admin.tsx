@@ -301,3 +301,4 @@ const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "center
 const thumb: React.CSSProperties = { width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: "#0f172a" };
 const sectionTitle: React.CSSProperties = { fontFamily: "Bebas Neue, sans-serif", fontSize: 28, letterSpacing: 1, marginTop: 32, marginBottom: 12 };
 const savedBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#052e16", color: "#86efac", border: "1px solid #14532d", borderRadius: 8, fontSize: 14 };
+const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#94a3b8" };
