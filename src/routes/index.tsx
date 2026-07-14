@@ -60,7 +60,7 @@ function Index() {
       const overrides = loadOverrides(OVERRIDES_KEY);
       const added = loadAddedApps();
       setApps(applyAppOverrides([...added, ...DEFAULT_APPS], overrides));
-      setTop3(applyTop3Overrides(DEFAULT_TOP3, loadOverrides(TOP3_OVERRIDES_KEY)));
+      setTop3(applyTop3Overrides(DEFAULT_TOP3, { ...overrides, ...loadOverrides(TOP3_OVERRIDES_KEY) }));
     };
     refresh();
     window.addEventListener("storage", refresh);
@@ -112,8 +112,12 @@ function Index() {
   };
 
   const downloadApp = (app: { name: string; url?: string }) => {
-    showToast(`Preparing download for ${app.name}...`);
-    window.setTimeout(() => window.open(app.url || TELEGRAM, "_blank"), 700);
+    if (!app.url?.trim()) {
+      showToast(`Download link for ${app.name} is not available yet.`);
+      return;
+    }
+    showToast(`Opening ${app.name} download…`);
+    window.open(app.url, "_blank", "noopener,noreferrer");
   };
 
   const filtered = useMemo(() => {

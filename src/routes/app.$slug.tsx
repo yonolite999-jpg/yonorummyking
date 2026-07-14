@@ -43,6 +43,7 @@ export const Route = createFileRoute("/app/$slug")({
 function AppDetail() {
   const { slug } = Route.useParams();
   const [app, setApp] = useState<App | undefined>(() => findAppBySlug(DEFAULT_APPS, slug));
+  const [ready, setReady] = useState(() => Boolean(findAppBySlug(DEFAULT_APPS, slug)));
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +51,7 @@ function AppDetail() {
       const added = loadAddedApps();
       const apps = applyAppOverrides([...added, ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
       setApp(findAppBySlug(apps, slug));
+      setReady(true);
     };
     refresh();
     window.addEventListener("storage", refresh);
@@ -60,13 +62,22 @@ function AppDetail() {
     };
   }, [slug]);
 
+  if (!ready) {
+    return <div style={{ minHeight: "100vh", background: "#0b0b12" }} />;
+  }
+
   if (!app) {
     throw notFound();
   }
 
   const download = () => {
-    setToast(`Preparing download for ${app.name}...`);
-    window.setTimeout(() => window.open(app.url || TELEGRAM, "_blank"), 700);
+    if (!app.url?.trim()) {
+      setToast(`Download link for ${app.name} is not available yet.`);
+      window.setTimeout(() => setToast(null), 2400);
+      return;
+    }
+    setToast(`Opening ${app.name} download…`);
+    window.open(app.url, "_blank", "noopener,noreferrer");
     window.setTimeout(() => setToast(null), 2400);
   };
 
@@ -174,7 +185,7 @@ function AppDetail() {
             <h3 style={{ color: "#f5c518", marginTop: 0 }}>Get download link instantly</h3>
             <p style={{ color: "#bbb", marginBottom: 16 }}>Join our community for the direct APK link and daily bonuses.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <a href={app.url || TELEGRAM} target="_blank" rel="noopener noreferrer" className="btn btn-gold">Download Now</a>
+              {app.url ? <a href={app.url} target="_blank" rel="noopener noreferrer" className="btn btn-gold">Download Now</a> : <button className="btn btn-gold" disabled>Download unavailable</button>}
               <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Telegram</a>
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="btn btn-outline">WhatsApp</a>
             </div>
