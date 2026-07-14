@@ -92,6 +92,32 @@ export type Overrides = Record<string, Override>;
 
 export const OVERRIDES_KEY = "yge_app_overrides";
 export const TOP3_OVERRIDES_KEY = "yge_top3_overrides";
+export const ADDED_APPS_KEY = "yge_added_apps";
+
+export function loadAddedApps(): App[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(ADDED_APPS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as App[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAddedApps(apps: App[]) {
+  try {
+    localStorage.setItem(ADDED_APPS_KEY, JSON.stringify(apps));
+    window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
+  } catch {}
+}
+
+export function getAllApps(): App[] {
+  const overrides = loadOverrides(OVERRIDES_KEY);
+  const added = loadAddedApps();
+  return applyAppOverrides([...added, ...DEFAULT_APPS], overrides);
+}
 
 export function loadOverrides(key: string): Overrides {
   if (typeof window === "undefined") return {};
