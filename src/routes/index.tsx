@@ -60,7 +60,7 @@ function Index() {
       const overrides = loadOverrides(OVERRIDES_KEY);
       const added = loadAddedApps();
       setApps(applyAppOverrides([...added, ...DEFAULT_APPS], overrides));
-      setTop3(applyTop3Overrides(DEFAULT_TOP3, loadOverrides(TOP3_OVERRIDES_KEY)));
+      setTop3(applyTop3Overrides(DEFAULT_TOP3, { ...overrides, ...loadOverrides(TOP3_OVERRIDES_KEY) }));
     };
     refresh();
     window.addEventListener("storage", refresh);
