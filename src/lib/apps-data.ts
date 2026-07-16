@@ -94,6 +94,26 @@ export const OVERRIDES_KEY = "yge_app_overrides";
 export const TOP3_OVERRIDES_KEY = "yge_top3_overrides";
 export const ADDED_APPS_KEY = "yge_added_apps";
 
+export function normalizeWebUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function isDirectDownloadUrl(value?: string): value is string {
+  if (!value) return false;
+  const normalized = normalizeWebUrl(value);
+  if (!normalized) return false;
+  const host = new URL(normalized).hostname.toLowerCase();
+  return host !== "t.me" && host !== "telegram.me" && host !== "www.telegram.me";
+}
+
 export function loadAddedApps(): App[] {
   if (typeof window === "undefined") return [];
   try {

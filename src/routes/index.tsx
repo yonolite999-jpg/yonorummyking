@@ -11,6 +11,8 @@ import {
   applyTop3Overrides,
   loadAddedApps,
   loadOverrides,
+  isDirectDownloadUrl,
+  normalizeWebUrl,
   slugify,
   type Tag,
 } from "@/lib/apps-data";
@@ -112,12 +114,12 @@ function Index() {
   };
 
   const downloadApp = (app: { name: string; url?: string }) => {
-    if (!app.url?.trim()) {
+    if (!isDirectDownloadUrl(app.url)) {
       showToast(`Download link for ${app.name} is not available yet.`);
       return;
     }
     showToast(`Opening ${app.name} download…`);
-    window.open(app.url, "_blank", "noopener,noreferrer");
+    window.open(normalizeWebUrl(app.url), "_blank", "noopener,noreferrer");
   };
 
   const filtered = useMemo(() => {

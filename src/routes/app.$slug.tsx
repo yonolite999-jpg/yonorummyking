@@ -9,6 +9,8 @@ import {
   findAppBySlug,
   loadAddedApps,
   loadOverrides,
+  isDirectDownloadUrl,
+  normalizeWebUrl,
   slugify,
   type App,
 } from "@/lib/apps-data";
@@ -71,13 +73,13 @@ function AppDetail() {
   }
 
   const download = () => {
-    if (!app.url?.trim()) {
+    if (!isDirectDownloadUrl(app.url)) {
       setToast(`Download link for ${app.name} is not available yet.`);
       window.setTimeout(() => setToast(null), 2400);
       return;
     }
     setToast(`Opening ${app.name} download…`);
-    window.open(app.url, "_blank", "noopener,noreferrer");
+    window.open(normalizeWebUrl(app.url), "_blank", "noopener,noreferrer");
     window.setTimeout(() => setToast(null), 2400);
   };
 
@@ -185,7 +187,7 @@ function AppDetail() {
             <h3 style={{ color: "#f5c518", marginTop: 0 }}>Get download link instantly</h3>
             <p style={{ color: "#bbb", marginBottom: 16 }}>Join our community for the direct APK link and daily bonuses.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {app.url ? <a href={app.url} target="_blank" rel="noopener noreferrer" className="btn btn-gold">Download Now</a> : <button className="btn btn-gold" disabled>Download unavailable</button>}
+              {isDirectDownloadUrl(app.url) ? <a href={normalizeWebUrl(app.url)} target="_blank" rel="noopener noreferrer" className="btn btn-gold">Download Now</a> : <button className="btn btn-gold" disabled>Download unavailable</button>}
               <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Telegram</a>
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="btn btn-outline">WhatsApp</a>
             </div>
