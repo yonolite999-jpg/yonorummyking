@@ -9,8 +9,10 @@ import {
   TOP3_OVERRIDES_KEY,
   applyAppOverrides,
   applyTop3Overrides,
+  applyOrder,
   loadAddedApps,
   loadOverrides,
+  loadOrder,
   isDirectDownloadUrl,
   normalizeWebUrl,
   slugify,
@@ -61,7 +63,8 @@ function Index() {
     const refresh = () => {
       const overrides = loadOverrides(OVERRIDES_KEY);
       const added = loadAddedApps();
-      setApps(applyAppOverrides([...added, ...DEFAULT_APPS], overrides));
+      const ordered = applyOrder(applyAppOverrides([...added, ...DEFAULT_APPS], overrides), loadOrder());
+      setApps(ordered);
       setTop3(applyTop3Overrides(DEFAULT_TOP3, { ...overrides, ...loadOverrides(TOP3_OVERRIDES_KEY) }));
     };
     refresh();
@@ -100,6 +103,20 @@ function Index() {
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const shareApp = async (app: { name: string }) => {
+    const url = `${window.location.origin}/app/${slugify(app.name)}`;
+    const shareData = { title: app.name, text: `Check out ${app.name} on Yono Games Empire`, url };
+    try {
+      if (navigator.share) { await navigator.share(shareData); return; }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied to clipboard");
+    } catch {
+      showToast(url);
+    }
   };
 
   const toggleSave = (name: string) => {
@@ -252,6 +269,10 @@ function Index() {
                 <div className="bonus">₹100 - ₹500</div>
                 <div className="min">Min Withdraw ₹100</div>
                 <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
+                <div className="social-row">
+                  <button className={`social-btn like${saved.includes(t.name) ? " active" : ""}`} onClick={() => toggleSave(t.name)}>{saved.includes(t.name) ? "♥" : "♡"} <span>Like</span></button>
+                  <button className="social-btn share" onClick={() => shareApp(t)}>↗ <span>Share</span></button>
+                </div>
               </div>
             ))}
           </div>
@@ -315,6 +336,14 @@ function Index() {
                     <div className="card-actions">
                       <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
                       <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
+                      <div className="social-row">
+                        <button className={`social-btn like${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)} aria-label="Like">
+                          {isSaved ? "♥" : "♡"} <span>Like</span>
+                        </button>
+                        <button className="social-btn share" onClick={() => shareApp(app)} aria-label="Share">
+                          ↗ <span>Share</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
