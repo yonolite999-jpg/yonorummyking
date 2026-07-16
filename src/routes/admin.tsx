@@ -127,17 +127,33 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [form, setForm] = useState<App>(EMPTY_APP);
   const [formErr, setFormErr] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [order, setOrder] = useState<string[]>([]);
 
   useEffect(() => {
     setAppOv(loadOverrides(OVERRIDES_KEY));
     setTop3Ov(loadOverrides(TOP3_OVERRIDES_KEY));
     setAdded(loadAddedApps());
+    setOrder(loadOrder());
   }, []);
+
+  // Combined list: added apps first, then defaults; then reorder + overrides applied
+  const combined = useMemo(() => {
+    const merged = [...added, ...DEFAULT_APPS];
+    const withOv = applyAppOverrides(merged, appOv);
+    // reorder by saved order; unknowns append
+    if (!order.length) return withOv;
+    const map = new Map(withOv.map((a) => [a.name, a]));
+    const seen = new Set<string>();
+    const res: App[] = [];
+    for (const n of order) { const a = map.get(n); if (a && !seen.has(n)) { res.push(a); seen.add(n); } }
+    for (const a of withOv) if (!seen.has(a.name)) res.push(a);
+    return res;
+  }, [added, appOv, order]);
 
   const filteredApps = useMemo(() => {
     const s = q.toLowerCase().trim();
-    return s ? DEFAULT_APPS.filter((a) => a.name.toLowerCase().includes(s)) : DEFAULT_APPS;
-  }, [q]);
+    return s ? combined.filter((a) => a.name.toLowerCase().includes(s)) : combined;
+  }, [q, combined]);
 
   const flash = () => {
     setSaved(true);
@@ -222,13 +238,44 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     flash();
   };
 
-  const updateApp = (origName: string, field: "name" | "url", val: string) => {
+  const updateApp = (origName: string, patch: Partial<App>) => {
     setAppOv((prev) => {
-      const next = { ...prev, [origName]: { ...prev[origName], [field]: val } };
+      const next = { ...prev, [origName]: { ...prev[origName], ...patch } };
       saveOverrides(OVERRIDES_KEY, next);
       flash();
       return next;
     });
+  };
+
+  const uploadAppImage = async (origName: string, file?: File) => {
+    if (!file) return;
+    try {
+      const img = await compressImage(file);
+      updateApp(origName, { img });
+    } catch (error) {
+      setFormErr(error instanceof Error ? error.message : "Image upload failed");
+    }
+  };
+
+  // Reorder by setting position (1-based). origName -> new position among combined list
+  const setPosition = (origName: string, pos: number) => {
+    const names = combined.map((a) => a.name);
+    const from = names.indexOf(origName);
+    if (from === -1) return;
+    const target = Math.max(0, Math.min(names.length - 1, pos - 1));
+    if (from === target) return;
+    const next = names.slice();
+    next.splice(from, 1);
+    next.splice(target, 0, origName);
+    saveOrder(next);
+    setOrder(next);
+    flash();
+  };
+  const move = (origName: string, delta: number) => {
+    const names = combined.map((a) => a.name);
+    const from = names.indexOf(origName);
+    if (from === -1) return;
+    setPosition(origName, from + 1 + delta);
   };
   const updateTop3 = (origName: string, field: "name" | "url", val: string) => {
     setTop3Ov((prev) => {
@@ -261,8 +308,10 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     if (!confirm("Reset all overrides to defaults?")) return;
     setAppOv({});
     setTop3Ov({});
+    setOrder([]);
     saveOverrides(OVERRIDES_KEY, {});
     saveOverrides(TOP3_OVERRIDES_KEY, {});
+    saveOrder([]);
     flash();
   };
 
