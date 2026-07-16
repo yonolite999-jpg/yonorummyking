@@ -3,12 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_APPS,
   DEFAULT_TOP3,
+  TELEGRAM,
   OVERRIDES_KEY,
   TOP3_OVERRIDES_KEY,
   loadOverrides,
   saveOverrides,
   loadAddedApps,
   saveAddedApps,
+  normalizeWebUrl,
+  isDirectDownloadUrl,
   type Overrides,
   type App,
   type Tag,
@@ -24,12 +27,7 @@ const ADMIN_PASSWORD = "yono-admin"; // change locally then save; edits stay in 
 const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 100, bonusHigh: 500, min: 100 };
 
 function isWebUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return Boolean(normalizeWebUrl(value));
 }
 
 function compressImage(file: File): Promise<string> {
@@ -146,10 +144,10 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const addApp = () => {
     setFormErr("");
     if (!form.name.trim()) { setFormErr("Name is required"); return; }
-    if (!form.img.trim()) { setFormErr("Upload an image or enter an image URL"); return; }
-    if (!form.img.startsWith("data:image/") && !isWebUrl(form.img.trim())) { setFormErr("Enter a valid image URL"); return; }
+    if (form.img.trim() && !form.img.startsWith("data:image/") && !isWebUrl(form.img.trim())) { setFormErr("Enter a valid image URL"); return; }
     if (!form.url?.trim()) { setFormErr("Download URL is required"); return; }
-    if (!isWebUrl(form.url.trim())) { setFormErr("Enter a valid http:// or https:// download URL"); return; }
+    const downloadUrl = normalizeWebUrl(form.url);
+    if (!downloadUrl || !isDirectDownloadUrl(downloadUrl)) { setFormErr("Enter a direct app download URL, not a Telegram link"); return; }
     const all = [...added, ...DEFAULT_APPS];
     if (all.some((a) => a.name.toLowerCase() === form.name.trim().toLowerCase())) {
       setFormErr("An app with this name already exists");
@@ -158,8 +156,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     const newApp: App = {
       ...form,
       name: form.name.trim(),
-      img: form.img.trim(),
-      url: form.url.trim(),
+      img: form.img.trim() || "/logo.jpg",
+      url: downloadUrl,
       bonusLow: Number(form.bonusLow) || 0,
       bonusHigh: Number(form.bonusHigh) || 0,
       min: Number(form.min) || 100,
@@ -283,11 +281,11 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         {saved && <div style={savedBar}>✓ Saved</div>}
 
         <h2 style={sectionTitle}>➕ Add New App</h2>
-        <div style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
+        <form onSubmit={(event) => { event.preventDefault(); addApp(); }} style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
           <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
             <label style={lbl}>Name<input style={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="App name" /></label>
             <label style={lbl}>Image URL (optional if uploading)<input style={input} value={form.img.startsWith("data:image/") ? "" : form.img} onChange={(e) => setForm({ ...form, img: e.target.value })} placeholder="https://example.com/logo.png" /></label>
-            <label style={lbl}>Download URL *<input type="url" style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://example.com/app.apk" /></label>
+            <label style={lbl}>Direct Download URL *<input type="text" inputMode="url" style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="example.com/app.apk" /></label>
             <label style={lbl}>Tag
               <select style={input} value={form.tag ?? ""} onChange={(e) => setForm({ ...form, tag: (e.target.value || undefined) as Tag | undefined })}>
                 <option value="">None</option>
@@ -312,8 +310,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
             <span style={{ color: "#94a3b8", fontSize: 12 }}>PNG, JPG or WebP · automatically optimized</span>
           </div>
           {formErr && <div style={{ color: "#f87171", fontSize: 13 }}>{formErr}</div>}
-          <div><button onClick={addApp} style={btnPrimary}>Add App</button></div>
-        </div>
+          <div><button type="submit" style={btnPrimary}>Add App</button></div>
+        </form>
 
         {added.length > 0 && (
           <>
@@ -325,11 +323,11 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <div style={{ flex: 1, minWidth: 240, display: "grid", gap: 8 }}>
                     <input aria-label={`${a.name} name`} style={input} value={a.name} onChange={(e) => updateAdded(index, { name: e.target.value })} />
                     <input aria-label={`${a.name} image URL`} style={input} value={a.img.startsWith("data:image/") ? "Uploaded image" : a.img} onFocus={(e) => { if (a.img.startsWith("data:image/")) e.currentTarget.select(); }} onChange={(e) => updateAdded(index, { img: e.target.value === "Uploaded image" ? a.img : e.target.value })} />
-                    <input aria-label={`${a.name} download URL`} type="url" style={input} value={a.url ?? ""} onChange={(e) => updateAdded(index, { url: e.target.value })} placeholder="Download URL" />
+                    <input aria-label={`${a.name} download URL`} type="text" inputMode="url" style={input} value={a.url ?? ""} onChange={(e) => updateAdded(index, { url: e.target.value })} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateAdded(index, { url }); }} placeholder="Direct download URL" />
                     <div style={{ color: "#94a3b8", fontSize: 12 }}>₹{a.bonusLow}-{a.bonusHigh} · Min ₹{a.min} {a.tag ? `· ${a.tag.toUpperCase()}` : ""}</div>
                   </div>
                   <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAddedImage(index, e.target.files?.[0])} style={{ display: "none" }} /></label>
-                  {a.url && isWebUrl(a.url) ? <a href={a.url} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test download</a> : <span style={invalidBadge}>URL required</span>}
+                  {isDirectDownloadUrl(a.url) ? <a href={normalizeWebUrl(a.url)} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test download</a> : <span style={invalidBadge}>Direct URL required</span>}
                   <button style={btnDanger} onClick={() => removeAdded(a.name)}>Delete</button>
                 </div>
               ))}
@@ -350,7 +348,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <div>Original: {t.name}</div>
                 </div>
                 <input style={input} placeholder={t.name} value={ov.name ?? ""} onChange={(e) => updateTop3(t.name, "name", e.target.value)} />
-                <input style={input} placeholder="Download URL" value={ov.url ?? ""} onChange={(e) => updateTop3(t.name, "url", e.target.value)} />
+                <input type="text" inputMode="url" style={input} placeholder="Direct download URL" value={ov.url ?? (t.url === TELEGRAM ? "" : t.url)} onChange={(e) => updateTop3(t.name, "url", e.target.value)} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateTop3(t.name, "url", url); }} />
                 <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(t.name, "top3")}>Reset</button>
               </div>
             );
@@ -376,7 +374,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <div>Original name</div>
                 </div>
                 <input style={input} placeholder={a.name} value={ov.name ?? ""} onChange={(e) => updateApp(a.name, "name", e.target.value)} />
-                <input style={input} placeholder={a.url || "Download URL"} value={ov.url ?? ""} onChange={(e) => updateApp(a.name, "url", e.target.value)} />
+                <input type="text" inputMode="url" style={input} placeholder="Direct download URL" value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")} onChange={(e) => updateApp(a.name, "url", e.target.value)} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(a.name, "url", url); }} />
                 <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(a.name, "app")}>Reset</button>
               </div>
             );
