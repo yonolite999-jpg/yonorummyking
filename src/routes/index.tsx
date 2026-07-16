@@ -332,6 +332,14 @@ function Index() {
                     <div className="card-actions">
                       <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
                       <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
+                      <div className="social-row">
+                        <button className={`social-btn like${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)} aria-label="Like">
+                          {isSaved ? "♥" : "♡"} <span>Like</span>
+                        </button>
+                        <button className="social-btn share" onClick={() => shareApp(app)} aria-label="Share">
+                          ↗ <span>Share</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
