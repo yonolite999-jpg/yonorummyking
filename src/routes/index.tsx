@@ -9,8 +9,10 @@ import {
   TOP3_OVERRIDES_KEY,
   applyAppOverrides,
   applyTop3Overrides,
+  applyOrder,
   loadAddedApps,
   loadOverrides,
+  loadOrder,
   isDirectDownloadUrl,
   normalizeWebUrl,
   slugify,
@@ -61,7 +63,8 @@ function Index() {
     const refresh = () => {
       const overrides = loadOverrides(OVERRIDES_KEY);
       const added = loadAddedApps();
-      setApps(applyAppOverrides([...added, ...DEFAULT_APPS], overrides));
+      const ordered = applyOrder(applyAppOverrides([...added, ...DEFAULT_APPS], overrides), loadOrder());
+      setApps(ordered);
       setTop3(applyTop3Overrides(DEFAULT_TOP3, { ...overrides, ...loadOverrides(TOP3_OVERRIDES_KEY) }));
     };
     refresh();
@@ -100,6 +103,20 @@ function Index() {
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const shareApp = async (app: { name: string }) => {
+    const url = `${window.location.origin}/app/${slugify(app.name)}`;
+    const shareData = { title: app.name, text: `Check out ${app.name} on Yono Games Empire`, url };
+    try {
+      if (navigator.share) { await navigator.share(shareData); return; }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied to clipboard");
+    } catch {
+      showToast(url);
+    }
   };
 
   const toggleSave = (name: string) => {
