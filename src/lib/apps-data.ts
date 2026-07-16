@@ -87,12 +87,48 @@ export const DEFAULT_TOP3: Top3Item[] = [
   { rank: 3, cls: "bronze-rank", name: "Rumble Rummy", img: "https://i.ibb.co/mr8GyZRw/logo-8.png", url: TELEGRAM, chip: "top", chipText: "TOP" },
 ];
 
-export type Override = { name?: string; url?: string };
+export type Override = Partial<Omit<App, "category">> & { name?: string; url?: string };
 export type Overrides = Record<string, Override>;
 
 export const OVERRIDES_KEY = "yge_app_overrides";
 export const TOP3_OVERRIDES_KEY = "yge_top3_overrides";
 export const ADDED_APPS_KEY = "yge_added_apps";
+export const ORDER_KEY = "yge_app_order";
+
+export function loadOrder(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveOrder(order: string[]): boolean {
+  try {
+    localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+    window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function applyOrder(apps: App[], order: string[]): App[] {
+  if (!order.length) return apps;
+  const map = new Map(apps.map((a) => [a.name, a]));
+  const seen = new Set<string>();
+  const result: App[] = [];
+  for (const name of order) {
+    const a = map.get(name);
+    if (a && !seen.has(name)) { result.push(a); seen.add(name); }
+  }
+  for (const a of apps) if (!seen.has(a.name)) result.push(a);
+  return result;
+}
 
 export function normalizeWebUrl(value: string): string | undefined {
   const trimmed = value.trim();
@@ -162,7 +198,15 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
   return apps.map((a) => {
     const ov = o[a.name];
     if (!ov) return a;
-    return { ...a, name: ov.name?.trim() ? ov.name : a.name, url: ov.url?.trim() ? ov.url : a.url };
+    const merged: App = { ...a };
+    if (typeof ov.name === "string" && ov.name.trim()) merged.name = ov.name;
+    if (typeof ov.url === "string" && ov.url.trim()) merged.url = ov.url;
+    if (typeof ov.img === "string" && ov.img.trim()) merged.img = ov.img;
+    if (typeof ov.bonusLow === "number") merged.bonusLow = ov.bonusLow;
+    if (typeof ov.bonusHigh === "number") merged.bonusHigh = ov.bonusHigh;
+    if (typeof ov.min === "number") merged.min = ov.min;
+    if ("tag" in ov) merged.tag = ov.tag as Tag | undefined;
+    return merged;
   });
 }
 
