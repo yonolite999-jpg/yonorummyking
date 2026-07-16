@@ -269,6 +269,10 @@ function Index() {
                 <div className="bonus">₹100 - ₹500</div>
                 <div className="min">Min Withdraw ₹100</div>
                 <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
+                <div className="social-row">
+                  <button className={`social-btn like${saved.includes(t.name) ? " active" : ""}`} onClick={() => toggleSave(t.name)}>{saved.includes(t.name) ? "♥" : "♡"} <span>Like</span></button>
+                  <button className="social-btn share" onClick={() => shareApp(t)}>↗ <span>Share</span></button>
+                </div>
               </div>
             ))}
           </div>
