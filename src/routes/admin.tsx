@@ -407,7 +407,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
           })}
         </div>
 
-        <h2 style={sectionTitle}>All Apps ({DEFAULT_APPS.length})</h2>
+        <h2 style={sectionTitle}>All Apps ({combined.length}) — edits auto-save</h2>
         <input
           style={{ ...input, marginBottom: 12, maxWidth: 320 }}
           placeholder="Search apps..."
@@ -417,17 +417,51 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         <div style={{ display: "grid", gap: 10 }}>
           {filteredApps.map((a) => {
             const ov = appOv[a.name] || {};
-            const dirty = ov.name || ov.url;
+            const dirty = Boolean(ov.name || ov.url || ov.img || ov.tag !== undefined || ov.bonusLow !== undefined || ov.bonusHigh !== undefined || ov.min !== undefined);
+            const pos = combined.findIndex((x) => x.name === a.name) + 1;
             return (
-              <div key={a.name} style={row}>
-                <img src={a.img} alt={a.name} style={thumb} />
-                <div style={{ minWidth: 140, color: "#94a3b8", fontSize: 12 }}>
-                  <div style={{ color: "#e2e8f0", fontWeight: 600 }}>{a.name}</div>
-                  <div>Original name</div>
+              <div key={a.name} style={{ ...row, alignItems: "flex-start" }}>
+                <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "center", minWidth: 76 }}>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button style={btnGhost} onClick={() => move(a.name, -1)} title="Move up">▲</button>
+                    <button style={btnGhost} onClick={() => move(a.name, 1)} title="Move down">▼</button>
+                  </div>
+                  <input aria-label="Position" type="number" min={1} max={combined.length} style={{ ...input, minWidth: 60, width: 70, textAlign: "center" }} value={pos}
+                    onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 1) setPosition(a.name, n); }} />
+                  <div style={{ color: "#64748b", fontSize: 11 }}>Position</div>
                 </div>
-                <input style={input} placeholder={a.name} value={ov.name ?? ""} onChange={(e) => updateApp(a.name, "name", e.target.value)} />
-                <input type="text" inputMode="url" style={input} placeholder="Direct download URL" value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")} onChange={(e) => updateApp(a.name, "url", e.target.value)} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(a.name, "url", url); }} />
-                <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(a.name, "app")}>Reset</button>
+                <div style={{ flex: 1, minWidth: 260, display: "grid", gap: 6 }}>
+                  <input aria-label="Name" style={input} value={ov.name ?? a.name} onChange={(e) => updateApp(a.name, { name: e.target.value })} />
+                  <input aria-label="Image URL" style={input} placeholder="Image URL or upload below" value={(ov.img ?? a.img).startsWith("data:image/") ? "Uploaded image" : (ov.img ?? a.img)}
+                    onFocus={(e) => { if ((ov.img ?? a.img).startsWith("data:image/")) e.currentTarget.select(); }}
+                    onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") updateApp(a.name, { img: v }); }} />
+                  <input aria-label="Download URL" type="text" inputMode="url" style={input} placeholder="Direct download URL (example.com/app.apk)"
+                    value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")}
+                    onChange={(e) => updateApp(a.name, { url: e.target.value })}
+                    onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(a.name, { url }); }} />
+                  <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))" }}>
+                    <label style={lbl}>Bonus Low ₹<input type="number" style={input} value={ov.bonusLow ?? a.bonusLow} onChange={(e) => updateApp(a.name, { bonusLow: Number(e.target.value) })} /></label>
+                    <label style={lbl}>Bonus High ₹<input type="number" style={input} value={ov.bonusHigh ?? a.bonusHigh} onChange={(e) => updateApp(a.name, { bonusHigh: Number(e.target.value) })} /></label>
+                    <label style={lbl}>Min ₹<input type="number" style={input} value={ov.min ?? a.min} onChange={(e) => updateApp(a.name, { min: Number(e.target.value) })} /></label>
+                    <label style={lbl}>Tag
+                      <select style={input} value={(ov.tag ?? a.tag) ?? ""} onChange={(e) => updateApp(a.name, { tag: (e.target.value || undefined) as Tag | undefined })}>
+                        <option value="">None</option>
+                        <option value="new">NEW</option>
+                        <option value="top">TOP</option>
+                        <option value="vip">VIP</option>
+                        <option value="hot">HOT</option>
+                        <option value="hb">HIGH BONUS</option>
+                        <option value="verified">VERIFIED</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAppImage(a.name, e.target.files?.[0])} style={{ display: "none" }} /></label>
+                  {isDirectDownloadUrl(ov.url ?? a.url) ? <a href={normalizeWebUrl(ov.url ?? a.url ?? "")} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test</a> : <span style={invalidBadge}>URL?</span>}
+                  <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(a.name, "app")}>Reset</button>
+                </div>
               </div>
             );
           })}
