@@ -553,8 +553,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   font-size: 11px;
   margin: 0;
 }
-.top3-card .btn-download { padding: 6px 12px; font-size: 12px; margin-left: auto; }
-.top3-card .social-row { flex-basis: 100%; margin-top: 6px; }
+.top3-card .btn-download { padding: 5px 10px; font-size: 11px; margin-left: auto; }
+.top3-card .social-row { flex-basis: 100%; margin-top: 4px; }
 
 /* ===== Like/Share social row (under download button) ===== */
 .social-row { display: flex; gap: 8px; margin-top: 6px; }
