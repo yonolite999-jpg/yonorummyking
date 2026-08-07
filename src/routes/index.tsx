@@ -268,7 +268,11 @@ function Index() {
                 </h4>
                 <div className="bonus">₹100 - ₹500</div>
                 <div className="min">Min Withdraw ₹100</div>
-                <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
+                {isDirectDownloadUrl(t.url) ? (
+                  <a className="btn btn-download" href={normalizeWebUrl(t.url)} target="_blank" rel="noopener noreferrer" onClick={() => showToast(`Opening ${t.name} download…`)}>Download</a>
+                ) : (
+                  <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
+                )}
                 <div className="social-row">
                   <button className={`social-btn like${saved.includes(t.name) ? " active" : ""}`} onClick={() => toggleSave(t.name)}>{saved.includes(t.name) ? "♥" : "♡"} <span>Like</span></button>
                   <button className="social-btn share" onClick={() => shareApp(t)}>↗ <span>Share</span></button>
@@ -334,7 +338,11 @@ function Index() {
                       <div className="min-row">🏦 Min. Withdrawal ₹{app.min}</div>
                     </div>
                     <div className="card-actions">
-                      <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
+                      {isDirectDownloadUrl(app.url) ? (
+                        <a className="btn btn-download" href={normalizeWebUrl(app.url)} target="_blank" rel="noopener noreferrer" onClick={() => showToast(`Opening ${app.name} download…`)}>⬇ Download</a>
+                      ) : (
+                        <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
+                      )}
                       <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
                       <div className="social-row">
                         <button className={`social-btn like${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)} aria-label="Like">
