@@ -144,10 +144,7 @@ export function normalizeWebUrl(value: string): string | undefined {
 
 export function isDirectDownloadUrl(value?: string): value is string {
   if (!value) return false;
-  const normalized = normalizeWebUrl(value);
-  if (!normalized) return false;
-  const host = new URL(normalized).hostname.toLowerCase();
-  return host !== "t.me" && host !== "telegram.me" && host !== "www.telegram.me";
+  return Boolean(normalizeWebUrl(value));
 }
 
 export function loadAddedApps(): App[] {
