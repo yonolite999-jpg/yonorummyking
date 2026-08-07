@@ -553,8 +553,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   font-size: 11px;
   margin: 0;
 }
-.top3-card .btn-download { padding: 6px 12px; font-size: 12px; margin-left: auto; }
-.top3-card .social-row { flex-basis: 100%; margin-top: 6px; }
+.top3-card .btn-download { padding: 5px 10px; font-size: 11px; margin-left: auto; }
+.top3-card .social-row { flex-basis: 100%; margin-top: 4px; }
 
 /* ===== Like/Share social row (under download button) ===== */
 .social-row { display: flex; gap: 8px; margin-top: 6px; }
@@ -970,12 +970,44 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 
 /* ===== Responsive ===== */
+/* ===== Premium voucher (bonus row) ===== */
+.bonus-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(245,197,66,.18), rgba(182,130,11,.10));
+  border: 1px solid rgba(245,197,66,.42);
+  color: var(--gold-300);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .2px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 10px rgba(245,197,66,.10);
+}
+
 @media (max-width: 960px) {
   .hero-inner { grid-template-columns: 1fr; gap: 40px; }
   .hero-visual { height: 340px; }
   .hero-logo-ring { width: 260px; height: 260px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .top3-grid { grid-template-columns: 1fr; }
+  .top3-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .top3-card { padding: 8px 8px 8px 30px; gap: 6px; flex-direction: column; align-items: flex-start; }
+  .top3-card .rank { width: 20px; height: 20px; font-size: 12px; left: 5px; top: 8px; transform: none; }
+  .top3-card img { width: 34px; height: 34px; border-radius: 8px; }
+  .top3-card h4 { font-size: 12px; min-width: 0; }
+  .top3-card .bonus { font-size: 12px; }
+  .top3-card .min { font-size: 9px; }
+  .top3-card .btn-download { margin-left: 0; width: 100%; text-align: center; padding: 5px 6px; font-size: 10px; }
+  .top3-card .social-row { width: 100%; gap: 4px; }
+  .top3-card .social-btn { flex: 1; font-size: 9px; padding: 3px 4px; }
+  .top3-card .social-btn span { display: none; }
+  .section-title { font-size: 20px; }
+  .section-sub { font-size: 12px; }
+  .bonus-row { font-size: 11px; padding: 3px 10px; }
+  .min-row { font-size: 11px; }
+  .app-card h5 { font-size: 14px; }
+  .app-card img { width: 46px; height: 46px; }
   .community-inner { grid-template-columns: 1fr; }
   .seo-cards { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr 1fr; }

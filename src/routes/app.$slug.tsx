@@ -132,9 +132,15 @@ function AppDetail() {
                   <div style={{ color: "#fff", fontWeight: 700, fontSize: 18 }}>₹{app.min}</div>
                 </div>
               </div>
-              <button className="btn btn-download" onClick={download} style={{ marginTop: 20, fontSize: 16, padding: "14px 32px" }}>
-                Download {app.name}
-              </button>
+              {isDirectDownloadUrl(app.url) ? (
+                <a className="btn btn-download" href={normalizeWebUrl(app.url)} target="_blank" rel="noopener noreferrer" style={{ marginTop: 20, fontSize: 16, padding: "14px 32px", display: "inline-block" }}>
+                  Download {app.name}
+                </a>
+              ) : (
+                <button className="btn btn-download" onClick={download} style={{ marginTop: 20, fontSize: 16, padding: "14px 32px" }}>
+                  Download {app.name}
+                </button>
+              )}
             </div>
           </div>
 
