@@ -247,6 +247,15 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     });
   };
 
+  const getOverrideKey = (app: App) => {
+    const matchingKey = Object.keys(appOv).find((key) => {
+      const original = [...added, ...DEFAULT_APPS].find((item) => item.name === key);
+      if (!original) return false;
+      return applyAppOverrides([original], appOv)[0]?.name === app.name;
+    });
+    return matchingKey ?? app.name;
+  };
+
   const uploadAppImage = async (origName: string, file?: File) => {
     if (!file) return;
     try {
@@ -416,7 +425,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         />
         <div style={{ display: "grid", gap: 10 }}>
           {filteredApps.map((a) => {
-            const ov = appOv[a.name] || {};
+            const overrideKey = getOverrideKey(a);
+            const ov = appOv[overrideKey] || {};
             const dirty = Boolean(ov.name || ov.url || ov.img || ov.tag !== undefined || ov.bonusLow !== undefined || ov.bonusHigh !== undefined || ov.min !== undefined);
             const pos = combined.findIndex((x) => x.name === a.name) + 1;
             return (
@@ -432,20 +442,20 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <div style={{ color: "#64748b", fontSize: 11 }}>Position</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 260, display: "grid", gap: 6 }}>
-                  <input aria-label="Name" style={input} value={ov.name ?? a.name} onChange={(e) => updateApp(a.name, { name: e.target.value })} />
+                   <input aria-label="Name" style={input} value={ov.name ?? a.name} onChange={(e) => updateApp(overrideKey, { name: e.target.value })} />
                   <input aria-label="Image URL" style={input} placeholder="Image URL or upload below" value={(ov.img ?? a.img).startsWith("data:image/") ? "Uploaded image" : (ov.img ?? a.img)}
                     onFocus={(e) => { if ((ov.img ?? a.img).startsWith("data:image/")) e.currentTarget.select(); }}
-                    onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") updateApp(a.name, { img: v }); }} />
+                     onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") updateApp(overrideKey, { img: v }); }} />
                   <input aria-label="Download URL" type="text" inputMode="url" style={input} placeholder="Direct download URL (example.com/app.apk)"
                     value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")}
-                    onChange={(e) => updateApp(a.name, { url: e.target.value })}
-                    onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(a.name, { url }); }} />
+                     onChange={(e) => updateApp(overrideKey, { url: e.target.value })}
+                     onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(overrideKey, { url }); }} />
                   <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))" }}>
-                    <label style={lbl}>Bonus Low ₹<input type="number" style={input} value={ov.bonusLow ?? a.bonusLow} onChange={(e) => updateApp(a.name, { bonusLow: Number(e.target.value) })} /></label>
-                    <label style={lbl}>Bonus High ₹<input type="number" style={input} value={ov.bonusHigh ?? a.bonusHigh} onChange={(e) => updateApp(a.name, { bonusHigh: Number(e.target.value) })} /></label>
-                    <label style={lbl}>Min ₹<input type="number" style={input} value={ov.min ?? a.min} onChange={(e) => updateApp(a.name, { min: Number(e.target.value) })} /></label>
+                     <label style={lbl}>Bonus Low ₹<input type="number" style={input} value={ov.bonusLow ?? a.bonusLow} onChange={(e) => updateApp(overrideKey, { bonusLow: Number(e.target.value) })} /></label>
+                     <label style={lbl}>Bonus High ₹<input type="number" style={input} value={ov.bonusHigh ?? a.bonusHigh} onChange={(e) => updateApp(overrideKey, { bonusHigh: Number(e.target.value) })} /></label>
+                     <label style={lbl}>Min ₹<input type="number" style={input} value={ov.min ?? a.min} onChange={(e) => updateApp(overrideKey, { min: Number(e.target.value) })} /></label>
                     <label style={lbl}>Tag
-                      <select style={input} value={(ov.tag ?? a.tag) ?? ""} onChange={(e) => updateApp(a.name, { tag: (e.target.value || undefined) as Tag | undefined })}>
+                       <select style={input} value={(ov.tag ?? a.tag) ?? ""} onChange={(e) => updateApp(overrideKey, { tag: (e.target.value || undefined) as Tag | undefined })}>
                         <option value="">None</option>
                         <option value="new">NEW</option>
                         <option value="top">TOP</option>
@@ -458,9 +468,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   </div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAppImage(a.name, e.target.files?.[0])} style={{ display: "none" }} /></label>
+                   <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAppImage(overrideKey, e.target.files?.[0])} style={{ display: "none" }} /></label>
                   {isDirectDownloadUrl(ov.url ?? a.url) ? <a href={normalizeWebUrl(ov.url ?? a.url ?? "")} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test</a> : <span style={invalidBadge}>URL?</span>}
-                  <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(a.name, "app")}>Reset</button>
+                   <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(overrideKey, "app")}>Reset</button>
                 </div>
               </div>
             );
