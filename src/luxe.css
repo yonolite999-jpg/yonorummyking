@@ -175,4 +175,5 @@
   .lx-burger { display: block; }
   .lx-header-inner { position: relative; }
   .lx-stats { grid-template-columns: 1fr 1fr; }
+  .lx-cta-desktop { display: none; }
 }

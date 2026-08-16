@@ -12,6 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LuxeRouteImport } from './routes/luxe'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LuxeIndexRouteImport } from './routes/luxe.index'
+import { Route as LuxeContactRouteImport } from './routes/luxe.contact'
+import { Route as LuxeCollectionsRouteImport } from './routes/luxe.collections'
+import { Route as LuxeAboutRouteImport } from './routes/luxe.about'
 import { Route as AppSlugRouteImport } from './routes/app.$slug'
 
 const LuxeRoute = LuxeRouteImport.update({
@@ -29,6 +33,26 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LuxeIndexRoute = LuxeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LuxeRoute,
+} as any)
+const LuxeContactRoute = LuxeContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => LuxeRoute,
+} as any)
+const LuxeCollectionsRoute = LuxeCollectionsRouteImport.update({
+  id: '/collections',
+  path: '/collections',
+  getParentRoute: () => LuxeRoute,
+} as any)
+const LuxeAboutRoute = LuxeAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => LuxeRoute,
+} as any)
 const AppSlugRoute = AppSlugRouteImport.update({
   id: '/app/$slug',
   path: '/app/$slug',
@@ -38,34 +62,69 @@ const AppSlugRoute = AppSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/luxe': typeof LuxeRoute
+  '/luxe': typeof LuxeRouteWithChildren
   '/app/$slug': typeof AppSlugRoute
+  '/luxe/about': typeof LuxeAboutRoute
+  '/luxe/collections': typeof LuxeCollectionsRoute
+  '/luxe/contact': typeof LuxeContactRoute
+  '/luxe/': typeof LuxeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/luxe': typeof LuxeRoute
   '/app/$slug': typeof AppSlugRoute
+  '/luxe/about': typeof LuxeAboutRoute
+  '/luxe/collections': typeof LuxeCollectionsRoute
+  '/luxe/contact': typeof LuxeContactRoute
+  '/luxe': typeof LuxeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/luxe': typeof LuxeRoute
+  '/luxe': typeof LuxeRouteWithChildren
   '/app/$slug': typeof AppSlugRoute
+  '/luxe/about': typeof LuxeAboutRoute
+  '/luxe/collections': typeof LuxeCollectionsRoute
+  '/luxe/contact': typeof LuxeContactRoute
+  '/luxe/': typeof LuxeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/luxe' | '/app/$slug'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/luxe'
+    | '/app/$slug'
+    | '/luxe/about'
+    | '/luxe/collections'
+    | '/luxe/contact'
+    | '/luxe/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/luxe' | '/app/$slug'
-  id: '__root__' | '/' | '/admin' | '/luxe' | '/app/$slug'
+  to:
+    | '/'
+    | '/admin'
+    | '/app/$slug'
+    | '/luxe/about'
+    | '/luxe/collections'
+    | '/luxe/contact'
+    | '/luxe'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/luxe'
+    | '/app/$slug'
+    | '/luxe/about'
+    | '/luxe/collections'
+    | '/luxe/contact'
+    | '/luxe/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  LuxeRoute: typeof LuxeRoute
+  LuxeRoute: typeof LuxeRouteWithChildren
   AppSlugRoute: typeof AppSlugRoute
 }
 
@@ -92,6 +151,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/luxe/': {
+      id: '/luxe/'
+      path: '/'
+      fullPath: '/luxe/'
+      preLoaderRoute: typeof LuxeIndexRouteImport
+      parentRoute: typeof LuxeRoute
+    }
+    '/luxe/contact': {
+      id: '/luxe/contact'
+      path: '/contact'
+      fullPath: '/luxe/contact'
+      preLoaderRoute: typeof LuxeContactRouteImport
+      parentRoute: typeof LuxeRoute
+    }
+    '/luxe/collections': {
+      id: '/luxe/collections'
+      path: '/collections'
+      fullPath: '/luxe/collections'
+      preLoaderRoute: typeof LuxeCollectionsRouteImport
+      parentRoute: typeof LuxeRoute
+    }
+    '/luxe/about': {
+      id: '/luxe/about'
+      path: '/about'
+      fullPath: '/luxe/about'
+      preLoaderRoute: typeof LuxeAboutRouteImport
+      parentRoute: typeof LuxeRoute
+    }
     '/app/$slug': {
       id: '/app/$slug'
       path: '/app/$slug'
@@ -102,10 +189,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LuxeRouteChildren {
+  LuxeAboutRoute: typeof LuxeAboutRoute
+  LuxeCollectionsRoute: typeof LuxeCollectionsRoute
+  LuxeContactRoute: typeof LuxeContactRoute
+  LuxeIndexRoute: typeof LuxeIndexRoute
+}
+
+const LuxeRouteChildren: LuxeRouteChildren = {
+  LuxeAboutRoute: LuxeAboutRoute,
+  LuxeCollectionsRoute: LuxeCollectionsRoute,
+  LuxeContactRoute: LuxeContactRoute,
+  LuxeIndexRoute: LuxeIndexRoute,
+}
+
+const LuxeRouteWithChildren = LuxeRoute._addFileChildren(LuxeRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  LuxeRoute: LuxeRoute,
+  LuxeRoute: LuxeRouteWithChildren,
   AppSlugRoute: AppSlugRoute,
 }
 export const routeTree = rootRouteImport
