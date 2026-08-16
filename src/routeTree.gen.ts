@@ -9,10 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LuxeRouteImport } from './routes/luxe'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppSlugRouteImport } from './routes/app.$slug'
 
+const LuxeRoute = LuxeRouteImport.update({
+  id: '/luxe',
+  path: '/luxe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -32,35 +38,46 @@ const AppSlugRoute = AppSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/luxe': typeof LuxeRoute
   '/app/$slug': typeof AppSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/luxe': typeof LuxeRoute
   '/app/$slug': typeof AppSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/luxe': typeof LuxeRoute
   '/app/$slug': typeof AppSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/app/$slug'
+  fullPaths: '/' | '/admin' | '/luxe' | '/app/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/app/$slug'
-  id: '__root__' | '/' | '/admin' | '/app/$slug'
+  to: '/' | '/admin' | '/luxe' | '/app/$slug'
+  id: '__root__' | '/' | '/admin' | '/luxe' | '/app/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  LuxeRoute: typeof LuxeRoute
   AppSlugRoute: typeof AppSlugRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/luxe': {
+      id: '/luxe'
+      path: '/luxe'
+      fullPath: '/luxe'
+      preLoaderRoute: typeof LuxeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  LuxeRoute: LuxeRoute,
   AppSlugRoute: AppSlugRoute,
 }
 export const routeTree = rootRouteImport
