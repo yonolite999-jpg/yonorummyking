@@ -79,15 +79,15 @@ function AppDetail() {
   useEffect(() => {
     const refresh = () => {
       const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
-      setApp(findAppBySlug(apps, slug));
-      setReady(true);
+      const found = findAppBySlug(apps, slug);
+      setApp(found);
+      if (found) setReady(true);
     };
     refresh();
     void getCloudSettings().then((settings) => {
       const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides);
       setApp(findAppBySlug(apps, slug));
-      setReady(true);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setReady(true));
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {
