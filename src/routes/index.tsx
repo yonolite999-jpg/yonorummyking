@@ -41,16 +41,6 @@ const TAG_LABELS: Record<Tag, { text: string; cls: string }> = {
   verified: { text: "VERIFIED", cls: "verified" },
 };
 
-const TICKER_MSGS = [
-  { name: "Rahul from Delhi", action: "just downloaded Yono Rummy", icon: "🎮" },
-  { name: "Priya from Mumbai", action: "won ₹500 on Saga Slots", icon: "🎰" },
-  { name: "Amit from Bengaluru", action: "joined Boss Rummy", icon: "🃏" },
-  { name: "Neha from Kolkata", action: "claimed ₹108 bonus", icon: "💰" },
-  { name: "Vikram from Jaipur", action: "downloaded Rumble Rummy", icon: "🎮" },
-  { name: "Sneha from Chennai", action: "installed Spin 777", icon: "🎰" },
-  { name: "Rohan from Pune", action: "earned ₹280 in slots", icon: "💰" },
-  { name: "Kavya from Hyderabad", action: "joined Diwa Games", icon: "🎲" },
-];
 
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
 
@@ -62,7 +52,6 @@ function Index() {
   const [saved, setSaved] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [tIdx, setTIdx] = useState(0);
   const [apps, setApps] = useState(DEFAULT_APPS);
 
   useEffect(() => {
@@ -88,11 +77,6 @@ function Index() {
     try {
       setSaved(JSON.parse(localStorage.getItem("yge_saved") || "[]"));
     } catch {}
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => setTIdx((i) => (i + 1) % TICKER_MSGS.length), 3500);
-    return () => clearInterval(t);
   }, []);
 
   const showToast = (msg: string) => {
@@ -146,8 +130,6 @@ function Index() {
     return list;
   }, [tab, search, sort, apps]);
 
-  const ticker = TICKER_MSGS[tIdx];
-
   return (
     <>
       <header className="header">
@@ -156,7 +138,6 @@ function Index() {
             <img src="/logo.jpg" alt="Yono Games Empire" className="brand-logo" />
             <div className="brand-text">
               <h1>YONO GAMES <span>EMPIRE</span></h1>
-              <p>Premium Real Money Gaming Apps</p>
             </div>
           </a>
           <nav className={`nav-menu${menuOpen ? " open" : ""}`}>
@@ -202,15 +183,6 @@ function Index() {
                 <img src={app.img} alt={app.name} loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="ticker-section">
-        <div className="container">
-          <div className="ticker">
-            <div className="ticker-icon">{ticker.icon}</div>
-            <div className="ticker-content"><strong>{ticker.name}</strong> {ticker.action} · <em>Just now</em></div>
           </div>
         </div>
       </section>
