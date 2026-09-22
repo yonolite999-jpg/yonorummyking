@@ -69,22 +69,25 @@ function DownloadIcon() {
 function AppDetail() {
   const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
-  const [app, setApp] = useState<App | undefined>(() => findAppBySlug(DEFAULT_APPS, slug));
-  const [ready, setReady] = useState(() => Boolean(findAppBySlug(DEFAULT_APPS, slug)));
+  const [app, setApp] = useState<App | undefined>(() => {
+    const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+    return findAppBySlug(apps, slug);
+  });
+  const [ready, setReady] = useState(() => Boolean(app));
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const refresh = () => {
       const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
-      setApp(findAppBySlug(apps, slug));
-      setReady(true);
+      const found = findAppBySlug(apps, slug);
+      setApp(found);
+      if (found) setReady(true);
     };
     refresh();
     void getCloudSettings().then((settings) => {
       const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides);
       setApp(findAppBySlug(apps, slug));
-      setReady(true);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setReady(true));
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {

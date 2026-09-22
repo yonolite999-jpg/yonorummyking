@@ -12,8 +12,6 @@ import {
   loadAddedApps,
   loadOverrides,
   loadOrder,
-  isDirectDownloadUrl,
-  normalizeWebUrl,
   slugify,
   type Tag,
 } from "@/lib/apps-data";
@@ -107,15 +105,6 @@ function Index() {
       showToast(prev.includes(name) ? `Removed ${name} from saved` : `Saved ${name} to your list!`);
       return next;
     });
-  };
-
-  const downloadApp = (app: { name: string; url?: string }) => {
-    if (!isDirectDownloadUrl(app.url)) {
-      showToast(`Download link for ${app.name} is not available yet.`);
-      return;
-    }
-    showToast(`Opening ${app.name} download…`);
-    window.open(normalizeWebUrl(app.url), "_blank", "noopener,noreferrer");
   };
 
   const filtered = useMemo(() => {
@@ -236,11 +225,7 @@ function Index() {
                       </div>
                     </div>
                     <div className="card-actions">
-                      {isDirectDownloadUrl(app.url) ? (
-                        <a className="btn btn-download" href={normalizeWebUrl(app.url)} target="_blank" rel="noopener noreferrer" onClick={() => showToast(`Opening ${app.name} download…`)}>⬇ Download</a>
-                      ) : (
-                        <button className="btn btn-download" onClick={() => downloadApp(app)}>⬇ Download</button>
-                      )}
+                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download">⬇ Download</Link>
                       <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
                       <div className="social-row">
                         <button className={`social-btn like${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)} aria-label="Like">
