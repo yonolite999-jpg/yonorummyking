@@ -29,6 +29,8 @@ export const Route = createFileRoute("/app/$slug")({
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
         ...(app ? [{ property: "og:image", content: app.img }, { name: "twitter:image", content: app.img }] : []),
       ],
     };

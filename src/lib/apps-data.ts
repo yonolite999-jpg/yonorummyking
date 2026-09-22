@@ -184,11 +184,14 @@ export function loadOverrides(key: string): Overrides {
   }
 }
 
-export function saveOverrides(key: string, o: Overrides) {
+export function saveOverrides(key: string, o: Overrides): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(o));
     window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function applyAppOverrides(apps: App[], o: Overrides): App[] {
