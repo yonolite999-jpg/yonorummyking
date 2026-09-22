@@ -1244,3 +1244,132 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   .fa-3 { bottom: 0; left: 0; }
   .fa-4 { bottom: 0; right: 0; }
 }
+
+/* ===== Unified download-gradient theme ===== */
+:root {
+  --green-900: #070d24;
+  --green-800: #0b1630;
+  --green-700: #142657;
+  --green-600: #254fd4;
+  --green-500: #2f7dff;
+  --green-400: #76a8ff;
+  --gold-100: #f3efff;
+  --gold-200: #ddd3ff;
+  --gold-300: #b8a2ff;
+  --gold-400: #8b5cf6;
+  --gold-500: #7047e8;
+  --gold-600: #5530bf;
+  --bg-dark: #030817;
+  --bg-card: #09142d;
+  --bg-card-2: #101d40;
+  --text-primary: #f8faff;
+  --text-muted: #aab8d7;
+  --border: rgba(104, 121, 255, 0.32);
+  --border-2: rgba(115, 142, 255, 0.18);
+  --shadow-gold: 0 12px 30px rgba(75, 89, 255, 0.25);
+}
+
+body {
+  background: linear-gradient(180deg, #020617 0%, var(--bg-dark) 100%);
+}
+
+.announce-bar,
+.btn-gold,
+.tab.active,
+.comm-btn.telegram,
+.comm-btn.whatsapp,
+.float-btn.wa,
+.float-btn.tg {
+  background: linear-gradient(90deg, #2f7dff 0%, #8b5cf6 100%);
+  color: var(--text-primary);
+}
+
+.header { background: rgba(3, 8, 23, 0.94); }
+@media (max-width: 960px) {
+  .nav-menu { background: rgba(3, 8, 23, 0.98); }
+}
+
+.hero {
+  background: radial-gradient(ellipse at 20% 20%, rgba(47, 125, 255, 0.26) 0%, transparent 55%),
+              radial-gradient(ellipse at 80% 60%, rgba(139, 92, 246, 0.2) 0%, transparent 55%),
+              linear-gradient(180deg, #071126 0%, #020617 100%);
+}
+.hero-bg {
+  background-image:
+    linear-gradient(rgba(116, 140, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(116, 140, 255, 0.07) 1px, transparent 1px);
+}
+.hero-badge {
+  background: rgba(47, 125, 255, 0.15);
+  border-color: rgba(118, 168, 255, 0.42);
+  color: var(--green-400);
+}
+.hero-logo-ring {
+  background: radial-gradient(circle, rgba(92, 104, 255, 0.24) 0%, transparent 65%);
+}
+.hero-logo-ring::before { border-color: rgba(47, 125, 255, 0.4); }
+.hero-logo-ring::after { border-color: rgba(139, 92, 246, 0.4); }
+.hero-logo-ring img {
+  box-shadow: 0 0 42px rgba(79, 70, 229, 0.38), 0 0 0 4px rgba(139, 92, 246, 0.2);
+}
+.brand-logo,
+.footer-brand img {
+  box-shadow: 0 0 0 2px var(--gold-400), 0 0 20px rgba(79, 70, 229, 0.38);
+}
+.gold-text {
+  background: linear-gradient(90deg, #68a4ff 0%, #b38cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(79, 70, 229, 0.3));
+}
+.community-section {
+  background: linear-gradient(135deg, rgba(47, 125, 255, 0.18) 0%, rgba(93, 51, 196, 0.22) 100%);
+}
+.seo-section { background: rgba(47, 125, 255, 0.05); }
+.footer { background: linear-gradient(180deg, #071126 0%, #02040d 100%); }
+.floating-app {
+  border-color: rgba(111, 137, 255, 0.62);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(79, 70, 229, 0.34);
+}
+.floating-app:hover {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 28px rgba(139, 92, 246, 0.55);
+}
+.ticker-content em,
+.seo-title,
+.seo-card h4,
+.footer-brand h4,
+.footer-col h5,
+.footer-bottom strong,
+.brand-text h1,
+.brand-text h1 span,
+.trust-strip strong {
+  color: var(--gold-300);
+}
+.seo-card { border-left-color: var(--green-500); }
+.app-card .meta-row .star,
+.app-card .meta-row .rating { color: #68a4ff; }
+.detail-facts strong,
+.detail-feature-grid > div > span { color: #8fb4ff; }
+.detail-feature-grid > div > span { background: rgba(47, 125, 255, 0.15); }
+.detail-live-dot {
+  background: #8b5cf6;
+  box-shadow: 0 0 0 7px rgba(139, 92, 246, 0.16);
+}
+.detail-telegram-action { background: linear-gradient(110deg, #2f7dff, #8b5cf6); }
+
+/* Fixed three-way tab alignment: left, center, right on every screen */
+.tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.tab { width: 100%; text-align: center; white-space: nowrap; }
+.filter-bar { width: 100%; }
+.search-box { flex: 1 1 240px; }
+
+@media (max-width: 640px) {
+  .tabs { gap: 4px; padding: 4px; }
+  .tab { padding: 9px 4px; font-size: 12px; }
+}
