@@ -2,13 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_APPS,
-  DEFAULT_TOP3,
   TELEGRAM,
   WHATSAPP,
   OVERRIDES_KEY,
-  TOP3_OVERRIDES_KEY,
   applyAppOverrides,
-  applyTop3Overrides,
   applyOrder,
   loadAddedApps,
   loadOverrides,
@@ -63,11 +60,8 @@ function Index() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [announce, setAnnounce] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
-  const [visitors, setVisitors] = useState(533);
-  const [today, setToday] = useState(9349);
   const [tIdx, setTIdx] = useState(0);
   const [apps, setApps] = useState(DEFAULT_APPS);
-  const [top3, setTop3] = useState(DEFAULT_TOP3);
 
   useEffect(() => {
     const refresh = () => {
@@ -75,7 +69,6 @@ function Index() {
       const added = loadAddedApps();
       const ordered = applyOrder(applyAppOverrides([...added, ...DEFAULT_APPS], overrides), loadOrder());
       setApps(ordered);
-      setTop3(applyTop3Overrides(DEFAULT_TOP3, { ...overrides, ...loadOverrides(TOP3_OVERRIDES_KEY) }));
     };
     refresh();
     window.addEventListener("storage", refresh);
@@ -93,21 +86,8 @@ function Index() {
   }, []);
 
   useEffect(() => {
-    const v = setInterval(() => {
-      setVisitors((x) => {
-        let n = x + Math.floor(Math.random() * 7) - 2;
-        if (n < 400) n = 500;
-        if (n > 900) n = 700;
-        return n;
-      });
-    }, 2500);
-    const d = setInterval(() => setToday((x) => x + Math.floor(Math.random() * 3) + 1), 3800);
     const t = setInterval(() => setTIdx((i) => (i + 1) % TICKER_MSGS.length), 3500);
-    return () => {
-      clearInterval(v);
-      clearInterval(d);
-      clearInterval(t);
-    };
+    return () => clearInterval(t);
   }, []);
 
   const showToast = (msg: string) => {
@@ -189,7 +169,6 @@ function Index() {
           <nav className={`nav-menu${menuOpen ? " open" : ""}`}>
             <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
             <a href="#apps" onClick={() => setMenuOpen(false)}>All Apps</a>
-            <a href="#top-apps" onClick={() => setMenuOpen(false)}>Top Apps</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
           </nav>
@@ -369,7 +348,7 @@ function Index() {
           </div>
           <div className="footer-col">
             <h5>Quick Links</h5>
-            <a href="#home">Home</a><a href="#apps">All Apps</a><a href="#top-apps">Top Apps</a><a href="#about">About Us</a>
+            <a href="#home">Home</a><a href="#apps">All Apps</a><a href="#about">About Us</a>
           </div>
           <div className="footer-col">
             <h5>Legal</h5>
