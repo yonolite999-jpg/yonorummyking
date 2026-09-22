@@ -20,6 +20,16 @@ import {
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "YONO Games Empire — Rummy, Slots & Arcade Apps" },
+      { name: "description", content: "Browse YONO rummy, slots and arcade apps with bonuses and direct download links." },
+      { property: "og:title", content: "YONO Games Empire — Rummy, Slots & Arcade Apps" },
+      { property: "og:description", content: "Browse YONO rummy, slots and arcade apps with bonuses and direct download links." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 

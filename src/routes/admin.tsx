@@ -21,7 +21,15 @@ import {
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin — Yono Games Empire" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [
+    { title: "Admin — Yono Games Empire" },
+    { name: "description", content: "Manage Yono Games Empire app listings and download links." },
+    { property: "og:title", content: "Admin — Yono Games Empire" },
+    { property: "og:description", content: "Manage Yono Games Empire app listings and download links." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
   component: Admin,
 });
 
@@ -126,6 +134,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [added, setAdded] = useState<App[]>([]);
   const [form, setForm] = useState<App>(EMPTY_APP);
   const [formErr, setFormErr] = useState("");
+  const [saveErr, setSaveErr] = useState("");
   const [uploading, setUploading] = useState(false);
   const [order, setOrder] = useState<string[]>([]);
 
@@ -241,10 +250,23 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const updateApp = (origName: string, patch: Partial<App>) => {
     setAppOv((prev) => {
       const next = { ...prev, [origName]: { ...prev[origName], ...patch } };
-      saveOverrides(OVERRIDES_KEY, next);
+      if (!saveOverrides(OVERRIDES_KEY, next)) {
+        setSaveErr("Save failed. Browser storage is full—remove a large uploaded photo and try again.");
+        return prev;
+      }
+      setSaveErr("");
       flash();
       return next;
     });
+  };
+
+  const saveDownloadUrl = (origName: string, value: string) => {
+    const normalized = normalizeWebUrl(value);
+    if (!normalized) {
+      setSaveErr("Please enter a valid download link, for example https://example.com/app.apk");
+      return;
+    }
+    updateApp(origName, { url: normalized });
   };
 
   const getOverrideKey = (app: App) => {
@@ -289,7 +311,11 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const updateTop3 = (origName: string, field: "name" | "url", val: string) => {
     setTop3Ov((prev) => {
       const next = { ...prev, [origName]: { ...prev[origName], [field]: val } };
-      saveOverrides(TOP3_OVERRIDES_KEY, next);
+      if (!saveOverrides(TOP3_OVERRIDES_KEY, next)) {
+        setSaveErr("Save failed. Browser storage is full—remove a large uploaded photo and try again.");
+        return prev;
+      }
+      setSaveErr("");
       flash();
       return next;
     });
@@ -340,6 +366,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         </div>
 
         {saved && <div style={savedBar}>✓ Saved</div>}
+        {saveErr && <div style={errorBar}>{saveErr}</div>}
 
         <h2 style={sectionTitle}>➕ Add New App</h2>
         <form onSubmit={(event) => { event.preventDefault(); addApp(); }} style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
@@ -448,8 +475,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                      onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") updateApp(overrideKey, { img: v }); }} />
                   <input aria-label="Download URL" type="text" inputMode="url" style={input} placeholder="Direct download URL (example.com/app.apk)"
                     value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")}
-                     onChange={(e) => updateApp(overrideKey, { url: e.target.value })}
-                     onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateApp(overrideKey, { url }); }} />
+                      onChange={(e) => updateApp(overrideKey, { url: e.target.value })}
+                      onBlur={(e) => saveDownloadUrl(overrideKey, e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveDownloadUrl(overrideKey, e.currentTarget.value); e.currentTarget.blur(); } }} />
                   <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))" }}>
                      <label style={lbl}>Bonus Low ₹<input type="number" style={input} value={ov.bonusLow ?? a.bonusLow} onChange={(e) => updateApp(overrideKey, { bonusLow: Number(e.target.value) })} /></label>
                      <label style={lbl}>Bonus High ₹<input type="number" style={input} value={ov.bonusHigh ?? a.bonusHigh} onChange={(e) => updateApp(overrideKey, { bonusHigh: Number(e.target.value) })} /></label>
@@ -492,6 +520,7 @@ const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "center
 const thumb: React.CSSProperties = { width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: "#0f172a" };
 const sectionTitle: React.CSSProperties = { fontFamily: "Bebas Neue, sans-serif", fontSize: 28, letterSpacing: 1, marginTop: 32, marginBottom: 12 };
 const savedBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#052e16", color: "#86efac", border: "1px solid #14532d", borderRadius: 8, fontSize: 14 };
+const errorBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#450a0a", color: "#fecaca", border: "1px solid #7f1d1d", borderRadius: 8, fontSize: 14 };
 const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#94a3b8" };
 const uploadBox: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: 12, border: "1px dashed #475569", borderRadius: 8, background: "#0f172a" };
 const uploadPlaceholder: React.CSSProperties = { width: 72, height: 72, display: "grid", placeItems: "center", borderRadius: 8, background: "#1e293b", color: "#64748b", fontSize: 11 };
