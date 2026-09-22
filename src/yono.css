@@ -1284,7 +1284,7 @@ body {
   color: var(--text-primary);
 }
 
-.header,
+.header { background: rgba(3, 8, 23, 0.94); }
 @media (max-width: 960px) {
   .nav-menu { background: rgba(3, 8, 23, 0.98); }
 }
