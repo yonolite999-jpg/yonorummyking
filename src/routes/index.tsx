@@ -152,7 +152,7 @@ function Index() {
         <div className="hero-bg"></div>
         <div className="container hero-inner">
           <div className="hero-content">
-            <div className="hero-badge"><span className="dot"></span> India's #1 Yono Apps Directory</div>
+            
             <div className="trust-strip">
               <div><strong>10,00,000+</strong><span>Happy Users</span></div>
               <div><strong>₹50 Lakh+</strong><span>Bonus Claimed</span></div>
