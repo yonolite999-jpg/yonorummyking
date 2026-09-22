@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
+import { getAppSettings, saveAppSettings } from "@/lib/apps-settings.functions";
 import {
   DEFAULT_APPS,
   TELEGRAM,
@@ -103,6 +105,8 @@ function Admin() {
 type EditState = { origName: string | null; addedIndex: number | null; draft: App };
 
 function AdminPanel({ onLogout }: { onLogout: () => void }) {
+  const getCloudSettings = useServerFn(getAppSettings);
+  const saveCloudSettings = useServerFn(saveAppSettings);
   const [appOv, setAppOv] = useState<Overrides>({});
   const [q, setQ] = useState("");
   const [saved, setSaved] = useState(false);
@@ -114,10 +118,40 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    setAppOv(loadOverrides(OVERRIDES_KEY));
-    setAdded(loadAddedApps());
-    setOrder(loadOrder());
-  }, []);
+    let active = true;
+    void getCloudSettings().then((settings) => {
+      if (!active) return;
+      setAppOv(settings.appOverrides);
+      setAdded(settings.addedApps);
+      setOrder(settings.appOrder);
+      saveOverrides(OVERRIDES_KEY, settings.appOverrides);
+      saveAddedApps(settings.addedApps);
+      saveOrder(settings.appOrder);
+    }).catch(() => {
+      if (!active) return;
+      setAppOv(loadOverrides(OVERRIDES_KEY));
+      setAdded(loadAddedApps());
+      setOrder(loadOrder());
+    });
+    return () => { active = false; };
+  }, [getCloudSettings]);
+
+  const persist = async (nextOv: Overrides, nextAdded: App[], nextOrder: string[]) => {
+    try {
+      await saveCloudSettings({ data: {
+        password: ADMIN_PASSWORD,
+        settings: { appOverrides: nextOv, addedApps: nextAdded, appOrder: nextOrder },
+      } });
+      saveOverrides(OVERRIDES_KEY, nextOv);
+      saveAddedApps(nextAdded);
+      saveOrder(nextOrder);
+      window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
+      return true;
+    } catch (error) {
+      setSaveErr(error instanceof Error ? error.message : "Save failed. Please try again.");
+      return false;
+    }
+  };
 
   const combined = useMemo(() => {
     const withOv = applyAppOverrides([...added, ...DEFAULT_APPS], appOv);
@@ -148,7 +182,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
   const addedIndexOf = (app: App) => added.findIndex((a) => a.name === app.name);
 
-  const setPosition = (name: string, pos: number) => {
+  const setPosition = async (name: string, pos: number) => {
     const names = combined.map((a) => a.name);
     const from = names.indexOf(name);
     if (from === -1) return;
@@ -157,13 +191,13 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     const next = names.slice();
     next.splice(from, 1);
     next.splice(target, 0, name);
-    if (!saveOrder(next)) { setSaveErr("Save failed. Browser storage is full."); return; }
+    if (!await persist(appOv, added, next)) return;
     setOrder(next);
     flash();
   };
   const move = (name: string, delta: number) => {
     const from = combined.findIndex((a) => a.name === name);
-    if (from !== -1) setPosition(name, from + 1 + delta);
+    if (from !== -1) void setPosition(name, from + 1 + delta);
   };
 
   const openNew = () => { setModalErr(""); setEdit({ origName: null, addedIndex: null, draft: { ...EMPTY_APP } }); };
@@ -186,7 +220,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  const saveModal = () => {
+  const saveModal = async () => {
     if (!edit) return;
     const d = edit.draft;
     const name = d.name.trim();
@@ -212,16 +246,16 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       const all = [...added, ...DEFAULT_APPS];
       if (all.some((a) => a.name.toLowerCase() === name.toLowerCase())) { setModalErr("An app with this name already exists"); return; }
       const next = [{ ...EMPTY_APP, ...patch } as App, ...added];
-      if (!saveAddedApps(next)) { setModalErr("Could not save. Browser storage is full; try a smaller image."); return; }
+      if (!await persist(appOv, next, order)) { setModalErr("Could not save the new app. Please try again."); return; }
       setAdded(next);
     } else if (edit.addedIndex !== null && edit.addedIndex >= 0) {
       const next = added.map((a, i) => (i === edit.addedIndex ? { ...a, ...patch } : a));
-      if (!saveAddedApps(next)) { setModalErr("Could not save. Browser storage is full; try a smaller image."); return; }
+      if (!await persist(appOv, next, order)) { setModalErr("Could not save these changes. Please try again."); return; }
       setAdded(next);
     } else {
       const key = edit.origName;
       const nextOv = { ...appOv, [key]: { ...appOv[key], ...patch } };
-      if (!saveOverrides(OVERRIDES_KEY, nextOv)) { setModalErr("Could not save. Browser storage is full; remove a large uploaded photo."); return; }
+      if (!await persist(nextOv, added, order)) { setModalErr("Could not save these changes. Please try again."); return; }
       setAppOv(nextOv);
     }
     setSaveErr("");
@@ -229,19 +263,19 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     flash();
   };
 
-  const deleteApp = (app: App) => {
+  const deleteApp = async (app: App) => {
     const idx = addedIndexOf(app);
     if (idx >= 0) {
       if (!confirm(`Delete "${app.name}"?`)) return;
       const next = added.filter((_, i) => i !== idx);
-      if (!saveAddedApps(next)) { setSaveErr("Could not update browser storage."); return; }
+      if (!await persist(appOv, next, order.filter((name) => name !== app.name))) return;
       setAdded(next);
     } else {
       if (!confirm(`Reset "${app.name}" to its default values?`)) return;
       const key = getOverrideKey(app);
       const next = { ...appOv };
       delete next[key];
-      if (!saveOverrides(OVERRIDES_KEY, next)) { setSaveErr("Could not update browser storage."); return; }
+      if (!await persist(next, added, order)) return;
       setAppOv(next);
     }
     flash();
@@ -293,7 +327,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                     <button style={miniBtn} title="Move down" onClick={() => move(a.name, 1)}>▼</button>
                   </div>
                   <input aria-label={`Position of ${a.name}`} type="number" min={1} value={pos} style={posInput}
-                    onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 1) setPosition(a.name, n); }} />
+                    onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 1) void setPosition(a.name, n); }} />
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                   <img src={a.img} alt="" style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
@@ -311,7 +345,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 <span style={custom ? badgeGreen : badgeGray}>{custom ? "✓ Custom" : "Default"}</span>
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
                   <button style={btnLink} onClick={() => openEdit(a)}>Edit</button>
-                  <button style={btnLinkDanger} onClick={() => deleteApp(a)}>Delete</button>
+                   <button style={btnLinkDanger} onClick={() => void deleteApp(a)}>Delete</button>
                 </div>
               </div>
             );
@@ -412,7 +446,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
               <button style={btnSoft} onClick={() => setEdit(null)}>Cancel</button>
-              <button style={btnPrimary} onClick={saveModal}>Save App</button>
+              <button style={btnPrimary} onClick={() => void saveModal()}>Save App</button>
             </div>
           </div>
         </div>

@@ -1,5 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { getAppSettings } from "@/lib/apps-settings.functions";
 import {
   DEFAULT_APPS,
   OVERRIDES_KEY,
@@ -65,6 +67,7 @@ function DownloadIcon() {
 }
 
 function AppDetail() {
+  const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
   const [app, setApp] = useState<App | undefined>(() => findAppBySlug(DEFAULT_APPS, slug));
   const [ready, setReady] = useState(() => Boolean(findAppBySlug(DEFAULT_APPS, slug)));
@@ -77,13 +80,18 @@ function AppDetail() {
       setReady(true);
     };
     refresh();
+    void getCloudSettings().then((settings) => {
+      const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides);
+      setApp(findAppBySlug(apps, slug));
+      setReady(true);
+    }).catch(() => {});
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("yge:overrides-changed", refresh);
     };
-  }, [slug]);
+  }, [slug, getCloudSettings]);
 
   if (!ready) return <div className="app-detail-page" />;
   if (!app) throw notFound();
