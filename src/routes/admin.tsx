@@ -2,10 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_APPS,
-  DEFAULT_TOP3,
   TELEGRAM,
   OVERRIDES_KEY,
-  TOP3_OVERRIDES_KEY,
   loadOverrides,
   saveOverrides,
   loadAddedApps,
@@ -14,10 +12,11 @@ import {
   saveOrder,
   applyAppOverrides,
   normalizeWebUrl,
-  isDirectDownloadUrl,
+  slugify,
   type Overrides,
   type App,
   type Tag,
+  type Genre,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/admin")({
@@ -34,8 +33,9 @@ export const Route = createFileRoute("/admin")({
 });
 
 const PASS_KEY = "yge_admin_ok";
-const ADMIN_PASSWORD = "yono-admin"; // change locally then save; edits stay in this browser
-const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 100, bonusHigh: 500, min: 100 };
+const ADMIN_PASSWORD = "yono-admin";
+
+const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 100, bonusHigh: 500, min: 100, genre: "Rummy", desc: "" };
 
 function isWebUrl(value: string) {
   return Boolean(normalizeWebUrl(value));
@@ -43,14 +43,8 @@ function isWebUrl(value: string) {
 
 function compressImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) {
-      reject(new Error("Please select an image file"));
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      reject(new Error("Image must be smaller than 8 MB"));
-      return;
-    }
+    if (!file.type.startsWith("image/")) return reject(new Error("Please select an image file"));
+    if (file.size > 8 * 1024 * 1024) return reject(new Error("Image must be smaller than 8 MB"));
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read this image"));
     reader.onload = () => {
@@ -63,10 +57,7 @@ function compressImage(file: File): Promise<string> {
         canvas.width = Math.max(1, Math.round(image.width * scale));
         canvas.height = Math.max(1, Math.round(image.height * scale));
         const context = canvas.getContext("2d");
-        if (!context) {
-          reject(new Error("Could not process this image"));
-          return;
-        }
+        if (!context) return reject(new Error("Could not process this image"));
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL("image/webp", 0.82));
       };
@@ -81,43 +72,26 @@ function Admin() {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
 
-  useEffect(() => {
-    setOk(sessionStorage.getItem(PASS_KEY) === "1");
-  }, []);
+  useEffect(() => { setOk(sessionStorage.getItem(PASS_KEY) === "1"); }, []);
 
   if (!ok) {
     return (
-      <div style={wrap}>
-        <div style={card}>
-          <h1 style={{ margin: 0, fontFamily: "Bebas Neue, sans-serif", fontSize: 32, letterSpacing: 1 }}>Admin Login</h1>
-          <p style={{ color: "#94a3b8", marginTop: 8 }}>Enter the admin password to edit app names and download URLs.</p>
+      <div style={{ ...page, display: "grid", placeItems: "center" }}>
+        <div style={loginCard}>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: "#0f172a" }}>Admin Login</h1>
+          <p style={{ color: "#64748b", marginTop: 8, fontSize: 14 }}>Enter the admin password to manage apps.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (pw === ADMIN_PASSWORD) {
-                sessionStorage.setItem(PASS_KEY, "1");
-                setOk(true);
-                setErr("");
-              } else {
-                setErr("Incorrect password");
-              }
+              if (pw === ADMIN_PASSWORD) { sessionStorage.setItem(PASS_KEY, "1"); setOk(true); setErr(""); }
+              else setErr("Incorrect password");
             }}
-            style={{ display: "flex", gap: 8, marginTop: 16 }}
+            style={{ display: "flex", gap: 8, marginTop: 18 }}
           >
-            <input
-              type="password"
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              placeholder="Password"
-              autoFocus
-              style={input}
-            />
+            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" autoFocus style={input} />
             <button type="submit" style={btnPrimary}>Enter</button>
           </form>
-          {err && <p style={{ color: "#f87171", marginTop: 12 }}>{err}</p>}
-          <p style={{ color: "#64748b", marginTop: 20, fontSize: 12 }}>
-            Edits are stored in this browser only (localStorage). To change the password, edit <code>ADMIN_PASSWORD</code> in <code>src/routes/admin.tsx</code>.
-          </p>
+          {err && <p style={{ color: "#dc2626", marginTop: 12, fontSize: 13 }}>{err}</p>}
         </div>
       </div>
     );
@@ -126,30 +100,27 @@ function Admin() {
   return <AdminPanel onLogout={() => { sessionStorage.removeItem(PASS_KEY); setOk(false); }} />;
 }
 
+type EditState = { origName: string | null; addedIndex: number | null; draft: App };
+
 function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [appOv, setAppOv] = useState<Overrides>({});
-  const [top3Ov, setTop3Ov] = useState<Overrides>({});
   const [q, setQ] = useState("");
   const [saved, setSaved] = useState(false);
-  const [added, setAdded] = useState<App[]>([]);
-  const [form, setForm] = useState<App>(EMPTY_APP);
-  const [formErr, setFormErr] = useState("");
   const [saveErr, setSaveErr] = useState("");
-  const [uploading, setUploading] = useState(false);
+  const [added, setAdded] = useState<App[]>([]);
   const [order, setOrder] = useState<string[]>([]);
+  const [edit, setEdit] = useState<EditState | null>(null);
+  const [modalErr, setModalErr] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setAppOv(loadOverrides(OVERRIDES_KEY));
-    setTop3Ov(loadOverrides(TOP3_OVERRIDES_KEY));
     setAdded(loadAddedApps());
     setOrder(loadOrder());
   }, []);
 
-  // Combined list: added apps first, then defaults; then reorder + overrides applied
   const combined = useMemo(() => {
-    const merged = [...added, ...DEFAULT_APPS];
-    const withOv = applyAppOverrides(merged, appOv);
-    // reorder by saved order; unknowns append
+    const withOv = applyAppOverrides([...added, ...DEFAULT_APPS], appOv);
     if (!order.length) return withOv;
     const map = new Map(withOv.map((a) => [a.name, a]));
     const seen = new Set<string>();
@@ -159,115 +130,12 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     return res;
   }, [added, appOv, order]);
 
-  const filteredApps = useMemo(() => {
+  const filtered = useMemo(() => {
     const s = q.toLowerCase().trim();
     return s ? combined.filter((a) => a.name.toLowerCase().includes(s)) : combined;
   }, [q, combined]);
 
-  const flash = () => {
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1400);
-  };
-
-  const addApp = () => {
-    setFormErr("");
-    if (!form.name.trim()) { setFormErr("Name is required"); return; }
-    if (form.img.trim() && !form.img.startsWith("data:image/") && !isWebUrl(form.img.trim())) { setFormErr("Enter a valid image URL"); return; }
-    if (!form.url?.trim()) { setFormErr("Download URL is required"); return; }
-    const downloadUrl = normalizeWebUrl(form.url);
-    if (!downloadUrl || !isDirectDownloadUrl(downloadUrl)) { setFormErr("Enter a direct app download URL, not a Telegram link"); return; }
-    const all = [...added, ...DEFAULT_APPS];
-    if (all.some((a) => a.name.toLowerCase() === form.name.trim().toLowerCase())) {
-      setFormErr("An app with this name already exists");
-      return;
-    }
-    const newApp: App = {
-      ...form,
-      name: form.name.trim(),
-      img: form.img.trim() || "/logo.jpg",
-      url: downloadUrl,
-      bonusLow: Number(form.bonusLow) || 0,
-      bonusHigh: Number(form.bonusHigh) || 0,
-      min: Number(form.min) || 100,
-      tag: form.tag || undefined,
-      category: form.tag === "new" ? "new" : undefined,
-    };
-    const next = [newApp, ...added];
-    if (!saveAddedApps(next)) {
-      setFormErr("Could not save. The browser storage is full; try a smaller image.");
-      return;
-    }
-    setAdded(next);
-    setForm(EMPTY_APP);
-    flash();
-  };
-
-  const uploadFormImage = async (file?: File) => {
-    if (!file) return;
-    setUploading(true);
-    setFormErr("");
-    try {
-      const img = await compressImage(file);
-      setForm((current) => ({ ...current, img }));
-    } catch (error) {
-      setFormErr(error instanceof Error ? error.message : "Image upload failed");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const updateAdded = (index: number, patch: Partial<App>) => {
-    const next = added.map((app, appIndex) => appIndex === index ? { ...app, ...patch } : app);
-    if (!saveAddedApps(next)) {
-      setFormErr("Could not save. The browser storage is full.");
-      return;
-    }
-    setAdded(next);
-    flash();
-  };
-
-  const uploadAddedImage = async (index: number, file?: File) => {
-    if (!file) return;
-    setFormErr("");
-    try {
-      updateAdded(index, { img: await compressImage(file) });
-    } catch (error) {
-      setFormErr(error instanceof Error ? error.message : "Image upload failed");
-    }
-  };
-
-  const removeAdded = (name: string) => {
-    if (!confirm(`Remove "${name}"?`)) return;
-    const next = added.filter((a) => a.name !== name);
-    if (!saveAddedApps(next)) {
-      setFormErr("Could not update browser storage.");
-      return;
-    }
-    setAdded(next);
-    flash();
-  };
-
-  const updateApp = (origName: string, patch: Partial<App>) => {
-    setAppOv((prev) => {
-      const next = { ...prev, [origName]: { ...prev[origName], ...patch } };
-      if (!saveOverrides(OVERRIDES_KEY, next)) {
-        setSaveErr("Save failed. Browser storage is full—remove a large uploaded photo and try again.");
-        return prev;
-      }
-      setSaveErr("");
-      flash();
-      return next;
-    });
-  };
-
-  const saveDownloadUrl = (origName: string, value: string) => {
-    const normalized = normalizeWebUrl(value);
-    if (!normalized) {
-      setSaveErr("Please enter a valid download link, for example https://example.com/app.apk");
-      return;
-    }
-    updateApp(origName, { url: normalized });
-  };
+  const flash = () => { setSaved(true); window.setTimeout(() => setSaved(false), 1400); };
 
   const getOverrideKey = (app: App) => {
     const matchingKey = Object.keys(appOv).find((key) => {
@@ -278,251 +146,305 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     return matchingKey ?? app.name;
   };
 
-  const uploadAppImage = async (origName: string, file?: File) => {
-    if (!file) return;
-    try {
-      const img = await compressImage(file);
-      updateApp(origName, { img });
-    } catch (error) {
-      setFormErr(error instanceof Error ? error.message : "Image upload failed");
-    }
-  };
+  const addedIndexOf = (app: App) => added.findIndex((a) => a.name === app.name);
 
-  // Reorder by setting position (1-based). origName -> new position among combined list
-  const setPosition = (origName: string, pos: number) => {
+  const setPosition = (name: string, pos: number) => {
     const names = combined.map((a) => a.name);
-    const from = names.indexOf(origName);
+    const from = names.indexOf(name);
     if (from === -1) return;
     const target = Math.max(0, Math.min(names.length - 1, pos - 1));
     if (from === target) return;
     const next = names.slice();
     next.splice(from, 1);
-    next.splice(target, 0, origName);
-    saveOrder(next);
+    next.splice(target, 0, name);
+    if (!saveOrder(next)) { setSaveErr("Save failed. Browser storage is full."); return; }
     setOrder(next);
     flash();
   };
-  const move = (origName: string, delta: number) => {
-    const names = combined.map((a) => a.name);
-    const from = names.indexOf(origName);
-    if (from === -1) return;
-    setPosition(origName, from + 1 + delta);
+  const move = (name: string, delta: number) => {
+    const from = combined.findIndex((a) => a.name === name);
+    if (from !== -1) setPosition(name, from + 1 + delta);
   };
-  const updateTop3 = (origName: string, field: "name" | "url", val: string) => {
-    setTop3Ov((prev) => {
-      const next = { ...prev, [origName]: { ...prev[origName], [field]: val } };
-      if (!saveOverrides(TOP3_OVERRIDES_KEY, next)) {
-        setSaveErr("Save failed. Browser storage is full—remove a large uploaded photo and try again.");
-        return prev;
-      }
-      setSaveErr("");
-      flash();
-      return next;
-    });
+
+  const openNew = () => { setModalErr(""); setEdit({ origName: null, addedIndex: null, draft: { ...EMPTY_APP } }); };
+  const openEdit = (app: App) => {
+    setModalErr("");
+    setEdit({ origName: getOverrideKey(app), addedIndex: addedIndexOf(app), draft: { ...app, url: app.url === TELEGRAM ? "" : app.url ?? "" } });
   };
-  const resetOne = (origName: string, which: "app" | "top3") => {
-    if (which === "app") {
-      setAppOv((prev) => {
-        const next = { ...prev };
-        delete next[origName];
-        saveOverrides(OVERRIDES_KEY, next);
-        flash();
-        return next;
-      });
-    } else {
-      setTop3Ov((prev) => {
-        const next = { ...prev };
-        delete next[origName];
-        saveOverrides(TOP3_OVERRIDES_KEY, next);
-        flash();
-        return next;
-      });
+
+  const uploadModalImage = async (file?: File) => {
+    if (!file || !edit) return;
+    setUploading(true);
+    setModalErr("");
+    try {
+      const img = await compressImage(file);
+      setEdit((cur) => (cur ? { ...cur, draft: { ...cur.draft, img } } : cur));
+    } catch (error) {
+      setModalErr(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      setUploading(false);
     }
   };
-  const resetAll = () => {
-    if (!confirm("Reset all overrides to defaults?")) return;
-    setAppOv({});
-    setTop3Ov({});
-    setOrder([]);
-    saveOverrides(OVERRIDES_KEY, {});
-    saveOverrides(TOP3_OVERRIDES_KEY, {});
-    saveOrder([]);
+
+  const saveModal = () => {
+    if (!edit) return;
+    const d = edit.draft;
+    const name = d.name.trim();
+    if (!name) { setModalErr("Name is required"); return; }
+    if (d.img.trim() && !d.img.startsWith("data:image/") && !isWebUrl(d.img)) { setModalErr("Enter a valid image URL"); return; }
+    const url = d.url?.trim() ? normalizeWebUrl(d.url) : undefined;
+    if (d.url?.trim() && !url) { setModalErr("Enter a valid download URL, e.g. example.com/app.apk"); return; }
+
+    const patch: Partial<App> = {
+      name,
+      img: d.img.trim() || "/logo.jpg",
+      url,
+      tag: d.tag || undefined,
+      genre: d.genre,
+      desc: d.desc?.trim() || undefined,
+      section: d.section,
+      bonusLow: Number(d.bonusLow) || 0,
+      bonusHigh: Number(d.bonusHigh) || 0,
+      min: Number(d.min) || 100,
+    };
+
+    if (edit.origName === null) {
+      const all = [...added, ...DEFAULT_APPS];
+      if (all.some((a) => a.name.toLowerCase() === name.toLowerCase())) { setModalErr("An app with this name already exists"); return; }
+      const next = [{ ...EMPTY_APP, ...patch } as App, ...added];
+      if (!saveAddedApps(next)) { setModalErr("Could not save. Browser storage is full; try a smaller image."); return; }
+      setAdded(next);
+    } else if (edit.addedIndex !== null && edit.addedIndex >= 0) {
+      const next = added.map((a, i) => (i === edit.addedIndex ? { ...a, ...patch } : a));
+      if (!saveAddedApps(next)) { setModalErr("Could not save. Browser storage is full; try a smaller image."); return; }
+      setAdded(next);
+    } else {
+      const key = edit.origName;
+      const nextOv = { ...appOv, [key]: { ...appOv[key], ...patch } };
+      if (!saveOverrides(OVERRIDES_KEY, nextOv)) { setModalErr("Could not save. Browser storage is full; remove a large uploaded photo."); return; }
+      setAppOv(nextOv);
+    }
+    setSaveErr("");
+    setEdit(null);
+    flash();
+  };
+
+  const deleteApp = (app: App) => {
+    const idx = addedIndexOf(app);
+    if (idx >= 0) {
+      if (!confirm(`Delete "${app.name}"?`)) return;
+      const next = added.filter((_, i) => i !== idx);
+      if (!saveAddedApps(next)) { setSaveErr("Could not update browser storage."); return; }
+      setAdded(next);
+    } else {
+      if (!confirm(`Reset "${app.name}" to its default values?`)) return;
+      const key = getOverrideKey(app);
+      const next = { ...appOv };
+      delete next[key];
+      if (!saveOverrides(OVERRIDES_KEY, next)) { setSaveErr("Could not update browser storage."); return; }
+      setAppOv(next);
+    }
     flash();
   };
 
   return (
-    <div style={wrap}>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+    <div style={page}>
+      <div style={topbar}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <img src="/logo.jpg" alt="" style={{ width: 36, height: 36, borderRadius: 10, objectFit: "cover" }} />
           <div>
-            <h1 style={{ margin: 0, fontFamily: "Bebas Neue, sans-serif", fontSize: 40, letterSpacing: 1 }}>Admin Panel</h1>
-            <p style={{ color: "#94a3b8", margin: "4px 0 0" }}>Update each app's display name and download URL. Changes save instantly to this browser.</p>
+            <div style={{ fontWeight: 800, color: "#fff", letterSpacing: .3 }}>ONLY YONO APP</div>
+            <div style={{ fontSize: 11, color: "#c7d2fe" }}>Admin Dashboard</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a href="/" style={btnGhostLight}>View site</a>
+          <button onClick={onLogout} style={btnGhostLight}>Log out</button>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "20px 16px 60px" }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>Apps ({combined.length})</h1>
+            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Edit name, image, download URL, description and section for every app.</p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <a href="/" style={btnGhost}>← View site</a>
-            <button onClick={resetAll} style={btnDanger}>Reset all</button>
-            <button onClick={onLogout} style={btnGhost}>Log out</button>
+            <input style={{ ...input, minWidth: 200 }} placeholder="Search apps…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button style={btnPrimary} onClick={openNew}>+ Add New App</button>
           </div>
         </div>
 
         {saved && <div style={savedBar}>✓ Saved</div>}
         {saveErr && <div style={errorBar}>{saveErr}</div>}
 
-        <h2 style={sectionTitle}>➕ Add New App</h2>
-        <form onSubmit={(event) => { event.preventDefault(); addApp(); }} style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 16, display: "grid", gap: 10 }}>
-          <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
-            <label style={lbl}>Name<input style={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="App name" /></label>
-            <label style={lbl}>Image URL (optional if uploading)<input style={input} value={form.img.startsWith("data:image/") ? "" : form.img} onChange={(e) => setForm({ ...form, img: e.target.value })} placeholder="https://example.com/logo.png" /></label>
-            <label style={lbl}>Direct Download URL *<input type="text" inputMode="url" style={input} value={form.url ?? ""} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="example.com/app.apk" /></label>
-            <label style={lbl}>Tag
-              <select style={input} value={form.tag ?? ""} onChange={(e) => setForm({ ...form, tag: (e.target.value || undefined) as Tag | undefined })}>
-                <option value="">None</option>
-                <option value="new">NEW</option>
-                <option value="top">TOP</option>
-                <option value="vip">VIP</option>
-                <option value="hot">HOT</option>
-                <option value="hb">HIGH BONUS</option>
-                <option value="verified">VERIFIED</option>
-              </select>
-            </label>
-            <label style={lbl}>Bonus Low (₹)<input type="number" style={input} value={form.bonusLow} onChange={(e) => setForm({ ...form, bonusLow: Number(e.target.value) })} /></label>
-            <label style={lbl}>Bonus High (₹)<input type="number" style={input} value={form.bonusHigh} onChange={(e) => setForm({ ...form, bonusHigh: Number(e.target.value) })} /></label>
-            <label style={lbl}>Min. Withdrawal (₹)<input type="number" style={input} value={form.min} onChange={(e) => setForm({ ...form, min: Number(e.target.value) })} /></label>
+        <div style={tableCard}>
+          <div style={{ ...trow, ...thead }}>
+            <span>#</span><span>App</span><span>Category</span><span>Bonus</span><span>Link</span><span style={{ textAlign: "right" }}>Actions</span>
           </div>
-          <div style={uploadBox}>
-            {form.img ? <img key={form.img} src={form.img} alt="App logo preview" style={{ ...thumb, width: 72, height: 72 }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} /> : <div style={uploadPlaceholder}>No image</div>}
-            <label style={uploadButton}>
-              {uploading ? "Processing…" : "Upload image"}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => void uploadFormImage(e.target.files?.[0])} style={{ display: "none" }} />
-            </label>
-            <span style={{ color: "#94a3b8", fontSize: 12 }}>PNG, JPG or WebP · automatically optimized</span>
-          </div>
-          {formErr && <div style={{ color: "#f87171", fontSize: 13 }}>{formErr}</div>}
-          <div><button type="submit" style={btnPrimary}>Add App</button></div>
-        </form>
-
-        {added.length > 0 && (
-          <>
-            <h2 style={sectionTitle}>Added Apps ({added.length})</h2>
-            <div style={{ display: "grid", gap: 10 }}>
-              {added.map((a, index) => (
-                <div key={index} style={row}>
-                  <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
-                  <div style={{ flex: 1, minWidth: 240, display: "grid", gap: 8 }}>
-                    <input aria-label={`${a.name} name`} style={input} value={a.name} onChange={(e) => updateAdded(index, { name: e.target.value })} />
-                    <input aria-label={`${a.name} image URL`} style={input} value={a.img.startsWith("data:image/") ? "Uploaded image" : a.img} onFocus={(e) => { if (a.img.startsWith("data:image/")) e.currentTarget.select(); }} onChange={(e) => updateAdded(index, { img: e.target.value === "Uploaded image" ? a.img : e.target.value })} />
-                    <input aria-label={`${a.name} download URL`} type="text" inputMode="url" style={input} value={a.url ?? ""} onChange={(e) => updateAdded(index, { url: e.target.value })} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateAdded(index, { url }); }} placeholder="Direct download URL" />
-                    <div style={{ color: "#94a3b8", fontSize: 12 }}>₹{a.bonusLow}-{a.bonusHigh} · Min ₹{a.min} {a.tag ? `· ${a.tag.toUpperCase()}` : ""}</div>
-                  </div>
-                  <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAddedImage(index, e.target.files?.[0])} style={{ display: "none" }} /></label>
-                  {isDirectDownloadUrl(a.url) ? <a href={normalizeWebUrl(a.url)} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test download</a> : <span style={invalidBadge}>Direct URL required</span>}
-                  <button style={btnDanger} onClick={() => removeAdded(a.name)}>Delete</button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        <h2 style={sectionTitle}>Top 3 Apps</h2>
-        <div style={{ display: "grid", gap: 10 }}>
-          {DEFAULT_TOP3.map((t) => {
-            const ov = top3Ov[t.name] || {};
-            const dirty = ov.name || ov.url;
-            return (
-              <div key={t.name} style={row}>
-                <img src={t.img} alt={t.name} style={thumb} />
-                <div style={{ minWidth: 120, color: "#94a3b8", fontSize: 12 }}>
-                  <div style={{ color: "#e2e8f0", fontWeight: 600 }}>#{t.rank}</div>
-                  <div>Original: {t.name}</div>
-                </div>
-                <input style={input} placeholder={t.name} value={ov.name ?? ""} onChange={(e) => updateTop3(t.name, "name", e.target.value)} />
-                <input type="text" inputMode="url" style={input} placeholder="Direct download URL" value={ov.url ?? (t.url === TELEGRAM ? "" : t.url)} onChange={(e) => updateTop3(t.name, "url", e.target.value)} onBlur={(e) => { const url = normalizeWebUrl(e.target.value); if (url) updateTop3(t.name, "url", url); }} />
-                <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(t.name, "top3")}>Reset</button>
-              </div>
-            );
-          })}
-        </div>
-
-        <h2 style={sectionTitle}>All Apps ({combined.length}) — edits auto-save</h2>
-        <input
-          style={{ ...input, marginBottom: 12, maxWidth: 320 }}
-          placeholder="Search apps..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <div style={{ display: "grid", gap: 10 }}>
-          {filteredApps.map((a) => {
-            const overrideKey = getOverrideKey(a);
-            const ov = appOv[overrideKey] || {};
-            const dirty = Boolean(ov.name || ov.url || ov.img || ov.tag !== undefined || ov.bonusLow !== undefined || ov.bonusHigh !== undefined || ov.min !== undefined);
+          {filtered.map((a) => {
             const pos = combined.findIndex((x) => x.name === a.name) + 1;
+            const custom = Boolean(a.url && a.url !== TELEGRAM);
             return (
-              <div key={a.name} style={{ ...row, alignItems: "flex-start" }}>
-                <img src={a.img} alt={a.name} style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
-                <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "center", minWidth: 76 }}>
+              <div key={a.name} style={trow}>
+                <div style={{ display: "grid", gap: 4, justifyItems: "center" }}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button style={btnGhost} onClick={() => move(a.name, -1)} title="Move up">▲</button>
-                    <button style={btnGhost} onClick={() => move(a.name, 1)} title="Move down">▼</button>
+                    <button style={miniBtn} title="Move up" onClick={() => move(a.name, -1)}>▲</button>
+                    <button style={miniBtn} title="Move down" onClick={() => move(a.name, 1)}>▼</button>
                   </div>
-                  <input aria-label="Position" type="number" min={1} max={combined.length} style={{ ...input, minWidth: 60, width: 70, textAlign: "center" }} value={pos}
+                  <input aria-label={`Position of ${a.name}`} type="number" min={1} value={pos} style={posInput}
                     onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 1) setPosition(a.name, n); }} />
-                  <div style={{ color: "#64748b", fontSize: 11 }}>Position</div>
                 </div>
-                <div style={{ flex: 1, minWidth: 260, display: "grid", gap: 6 }}>
-                   <input aria-label="Name" style={input} value={ov.name ?? a.name} onChange={(e) => updateApp(overrideKey, { name: e.target.value })} />
-                  <input aria-label="Image URL" style={input} placeholder="Image URL or upload below" value={(ov.img ?? a.img).startsWith("data:image/") ? "Uploaded image" : (ov.img ?? a.img)}
-                    onFocus={(e) => { if ((ov.img ?? a.img).startsWith("data:image/")) e.currentTarget.select(); }}
-                     onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") updateApp(overrideKey, { img: v }); }} />
-                  <input aria-label="Download URL" type="text" inputMode="url" style={input} placeholder="Direct download URL (example.com/app.apk)"
-                    value={ov.url ?? (a.url === TELEGRAM ? "" : a.url ?? "")}
-                      onChange={(e) => updateApp(overrideKey, { url: e.target.value })}
-                      onBlur={(e) => saveDownloadUrl(overrideKey, e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveDownloadUrl(overrideKey, e.currentTarget.value); e.currentTarget.blur(); } }} />
-                  <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))" }}>
-                     <label style={lbl}>Bonus Low ₹<input type="number" style={input} value={ov.bonusLow ?? a.bonusLow} onChange={(e) => updateApp(overrideKey, { bonusLow: Number(e.target.value) })} /></label>
-                     <label style={lbl}>Bonus High ₹<input type="number" style={input} value={ov.bonusHigh ?? a.bonusHigh} onChange={(e) => updateApp(overrideKey, { bonusHigh: Number(e.target.value) })} /></label>
-                     <label style={lbl}>Min ₹<input type="number" style={input} value={ov.min ?? a.min} onChange={(e) => updateApp(overrideKey, { min: Number(e.target.value) })} /></label>
-                    <label style={lbl}>Tag
-                       <select style={input} value={(ov.tag ?? a.tag) ?? ""} onChange={(e) => updateApp(overrideKey, { tag: (e.target.value || undefined) as Tag | undefined })}>
-                        <option value="">None</option>
-                        <option value="new">NEW</option>
-                        <option value="top">TOP</option>
-                        <option value="vip">VIP</option>
-                        <option value="hot">HOT</option>
-                        <option value="hb">HIGH BONUS</option>
-                        <option value="verified">VERIFIED</option>
-                      </select>
-                    </label>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <img src={a.img} alt="" style={thumb} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: "#0f172a", fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</div>
+                    <div style={{ color: "#6366f1", fontSize: 12 }}>/{slugify(a.name)}</div>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                   <label style={btnGhost}>Upload photo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => void uploadAppImage(overrideKey, e.target.files?.[0])} style={{ display: "none" }} /></label>
-                  {isDirectDownloadUrl(ov.url ?? a.url) ? <a href={normalizeWebUrl(ov.url ?? a.url ?? "")} target="_blank" rel="noopener noreferrer" style={btnPrimary}>Test</a> : <span style={invalidBadge}>URL?</span>}
-                   <button style={dirty ? btnGhost : btnDisabled} disabled={!dirty} onClick={() => resetOne(overrideKey, "app")}>Reset</button>
+                <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+                  <span style={{ color: "#475569", fontSize: 13 }}>{a.genre ?? "Rummy"}</span>
+                  {a.section === "others" && <span style={badgeBlue}>OTHERS GAME</span>}
+                  {a.section === "upcoming" && <span style={badgeAmber}>UPCOMING</span>}
+                </div>
+                <span style={{ color: "#334155", fontSize: 13 }}>₹{a.bonusLow}-{a.bonusHigh}</span>
+                <span style={custom ? badgeGreen : badgeGray}>{custom ? "✓ Custom" : "Default"}</span>
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                  <button style={btnLink} onClick={() => openEdit(a)}>Edit</button>
+                  <button style={btnLinkDanger} onClick={() => deleteApp(a)}>Delete</button>
                 </div>
               </div>
             );
           })}
+          {!filtered.length && <div style={{ padding: 24, color: "#64748b", fontSize: 14 }}>No apps match this search.</div>}
         </div>
       </div>
+
+      {edit && (
+        <div style={overlay} onClick={(e) => { if (e.target === e.currentTarget) setEdit(null); }}>
+          <div style={modal} role="dialog" aria-modal="true" aria-label="Edit app">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>{edit.origName === null ? "Add New App" : "Edit App"}</h2>
+              <button style={closeBtn} aria-label="Close" onClick={() => setEdit(null)}>✕</button>
+            </div>
+
+            <div style={grid2}>
+              <label style={lbl}>Name *
+                <input style={input} value={edit.draft.name} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, name: e.target.value } })} />
+              </label>
+              <label style={lbl}>Slug (URL) — auto from name
+                <input style={{ ...input, background: "#f1f5f9", color: "#64748b" }} readOnly value={slugify(edit.draft.name)} />
+              </label>
+            </div>
+
+            <div style={lbl}>Image *
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                {edit.draft.img
+                  ? <img src={edit.draft.img} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover" }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                  : <div style={{ width: 56, height: 56, borderRadius: 12, background: "#f1f5f9", display: "grid", placeItems: "center", color: "#94a3b8", fontSize: 11 }}>No image</div>}
+                <label style={btnSoft}>
+                  {uploading ? "Processing…" : edit.draft.img ? "Replace image" : "Upload image"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} style={{ display: "none" }} onChange={(e) => void uploadModalImage(e.target.files?.[0])} />
+                </label>
+              </div>
+              <input style={input} placeholder="https://example.com/logo.png"
+                value={edit.draft.img.startsWith("data:image/") ? "Uploaded image" : edit.draft.img}
+                onFocus={(e) => { if (edit.draft.img.startsWith("data:image/")) e.currentTarget.select(); }}
+                onChange={(e) => { const v = e.target.value; if (v !== "Uploaded image") setEdit({ ...edit, draft: { ...edit.draft, img: v } }); }} />
+            </div>
+
+            <div style={grid2}>
+              <label style={lbl}>Category
+                <select style={input} value={edit.draft.genre ?? "Rummy"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, genre: e.target.value as Genre } })}>
+                  <option>Rummy</option><option>Slots</option><option>Arcade</option><option>VIP Club</option>
+                </select>
+              </label>
+              <label style={lbl}>Badge
+                <select style={input} value={edit.draft.tag ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, tag: (e.target.value || undefined) as Tag | undefined } })}>
+                  <option value="">None</option>
+                  <option value="new">NEW</option>
+                  <option value="top">TOP</option>
+                  <option value="vip">VIP</option>
+                  <option value="hot">HOT</option>
+                  <option value="hb">HIGH BONUS</option>
+                  <option value="verified">VERIFIED</option>
+                </select>
+              </label>
+            </div>
+
+            <div style={grid2}>
+              <label style={lbl}>Bonus (₹ low – high)
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input type="number" style={input} value={edit.draft.bonusLow} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, bonusLow: Number(e.target.value) } })} />
+                  <input type="number" style={input} value={edit.draft.bonusHigh} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, bonusHigh: Number(e.target.value) } })} />
+                </div>
+              </label>
+              <label style={lbl}>Min Withdrawal (₹)
+                <input type="number" style={input} value={edit.draft.min} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, min: Number(e.target.value) } })} />
+              </label>
+            </div>
+
+            <label style={lbl}>Download URL (per-app override)
+              <input type="text" inputMode="url" style={input} placeholder="https://example.com/app.apk"
+                value={edit.draft.url ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, url: e.target.value } })} />
+              <span style={{ color: "#6366f1", fontSize: 12 }}>Leave blank to use the platform default. When set, this URL is used only for this app.</span>
+            </label>
+
+            <label style={lbl}>Description
+              <textarea style={{ ...input, minHeight: 92, resize: "vertical" }} placeholder={`Write a short description for ${edit.draft.name || "this app"}…`}
+                value={edit.draft.desc ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, desc: e.target.value } })} />
+            </label>
+
+            <div style={lbl}>Section
+              <label style={{ ...checkRow, background: "#fffbeb", borderColor: "#fde68a" }}>
+                <input type="checkbox" checked={edit.draft.section === "upcoming"}
+                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "upcoming" : undefined } })} />
+                <span>Mark as <strong>Upcoming App</strong> — appears in the "Upcoming Apps" section on the home page instead of the main list.</span>
+              </label>
+              <label style={{ ...checkRow, background: "#eff6ff", borderColor: "#bfdbfe" }}>
+                <input type="checkbox" checked={edit.draft.section === "others"}
+                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "others" : undefined } })} />
+                <span>Mark as <strong>Others Game</strong> — appears in the "Others Game" folder tab instead of the All Apps list.</span>
+              </label>
+            </div>
+
+            {modalErr && <div style={errorBar}>{modalErr}</div>}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
+              <button style={btnSoft} onClick={() => setEdit(null)}>Cancel</button>
+              <button style={btnPrimary} onClick={saveModal}>Save App</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-const wrap: React.CSSProperties = { minHeight: "100vh", background: "#0f172a", color: "#e2e8f0", padding: "40px 20px", fontFamily: "Poppins, system-ui, sans-serif" };
-const card: React.CSSProperties = { maxWidth: 440, margin: "60px auto", background: "#1e293b", padding: 32, borderRadius: 16, border: "1px solid #334155" };
-const input: React.CSSProperties = { flex: 1, minWidth: 160, padding: "10px 12px", borderRadius: 8, border: "1px solid #334155", background: "#0f172a", color: "#e2e8f0", fontSize: 14 };
-const btnPrimary: React.CSSProperties = { padding: "10px 18px", borderRadius: 8, border: "none", background: "#eab308", color: "#0f172a", fontWeight: 700, cursor: "pointer" };
-const btnGhost: React.CSSProperties = { padding: "8px 14px", borderRadius: 8, border: "1px solid #334155", background: "transparent", color: "#e2e8f0", cursor: "pointer", textDecoration: "none", display: "inline-block", fontSize: 13 };
-const btnDisabled: React.CSSProperties = { ...btnGhost, opacity: 0.35, cursor: "not-allowed" };
-const btnDanger: React.CSSProperties = { padding: "8px 14px", borderRadius: 8, border: "1px solid #7f1d1d", background: "#450a0a", color: "#fecaca", cursor: "pointer", fontSize: 13 };
-const row: React.CSSProperties = { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", background: "#1e293b", border: "1px solid #334155", borderRadius: 10, padding: 10 };
-const thumb: React.CSSProperties = { width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: "#0f172a" };
-const sectionTitle: React.CSSProperties = { fontFamily: "Bebas Neue, sans-serif", fontSize: 28, letterSpacing: 1, marginTop: 32, marginBottom: 12 };
-const savedBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#052e16", color: "#86efac", border: "1px solid #14532d", borderRadius: 8, fontSize: 14 };
-const errorBar: React.CSSProperties = { marginTop: 16, padding: "10px 14px", background: "#450a0a", color: "#fecaca", border: "1px solid #7f1d1d", borderRadius: 8, fontSize: 14 };
-const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#94a3b8" };
-const uploadBox: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: 12, border: "1px dashed #475569", borderRadius: 8, background: "#0f172a" };
-const uploadPlaceholder: React.CSSProperties = { width: 72, height: 72, display: "grid", placeItems: "center", borderRadius: 8, background: "#1e293b", color: "#64748b", fontSize: 11 };
-const uploadButton: React.CSSProperties = { ...btnPrimary, display: "inline-block" };
-const invalidBadge: React.CSSProperties = { padding: "8px 10px", borderRadius: 8, background: "#450a0a", color: "#fecaca", fontSize: 12 };
+const page: React.CSSProperties = { minHeight: "100vh", background: "#f3f4f8", color: "#0f172a", fontFamily: "Poppins, system-ui, sans-serif" };
+const topbar: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "12px 16px", background: "linear-gradient(90deg,#2f7dff 0%,#8b5cf6 100%)" };
+const loginCard: React.CSSProperties = { width: "min(420px, 92vw)", background: "#fff", padding: 28, borderRadius: 16, border: "1px solid #e2e8f0", boxShadow: "0 18px 40px rgba(15,23,42,.08)" };
+const input: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 10, border: "1px solid #d7dde8", background: "#fff", color: "#0f172a", fontSize: 14, fontFamily: "inherit" };
+const btnPrimary: React.CSSProperties = { padding: "10px 18px", borderRadius: 10, border: "none", background: "linear-gradient(90deg,#2f7dff 0%,#8b5cf6 100%)", color: "#fff", fontWeight: 700, cursor: "pointer", fontSize: 14, whiteSpace: "nowrap" };
+const btnSoft: React.CSSProperties = { padding: "10px 16px", borderRadius: 10, border: "1px solid #d7dde8", background: "#fff", color: "#0f172a", fontWeight: 600, cursor: "pointer", fontSize: 14, display: "inline-block" };
+const btnGhostLight: React.CSSProperties = { padding: "7px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,.55)", background: "rgba(255,255,255,.15)", color: "#fff", cursor: "pointer", fontSize: 13, textDecoration: "none" };
+const btnLink: React.CSSProperties = { border: "none", background: "transparent", color: "#2f7dff", fontWeight: 700, cursor: "pointer", fontSize: 13 };
+const btnLinkDanger: React.CSSProperties = { ...btnLink, color: "#dc2626" };
+const miniBtn: React.CSSProperties = { border: "1px solid #d7dde8", background: "#fff", borderRadius: 6, width: 24, height: 20, cursor: "pointer", fontSize: 10, color: "#475569", lineHeight: 1 };
+const posInput: React.CSSProperties = { width: 46, textAlign: "center", padding: "3px 4px", borderRadius: 6, border: "1px solid #d7dde8", fontSize: 12, color: "#475569" };
+const tableCard: React.CSSProperties = { marginTop: 16, background: "#fff", border: "1px solid #e4e8f0", borderRadius: 14, overflow: "hidden" };
+const trow: React.CSSProperties = { display: "grid", gridTemplateColumns: "64px minmax(160px,2fr) 130px 110px 110px 130px", gap: 12, alignItems: "center", padding: "10px 14px", borderBottom: "1px solid #eef1f6" };
+const thead: React.CSSProperties = { background: "#f8fafc", fontSize: 11, textTransform: "uppercase", letterSpacing: .6, color: "#94a3b8", fontWeight: 700 };
+const thumb: React.CSSProperties = { width: 40, height: 40, borderRadius: 10, objectFit: "cover", background: "#f1f5f9", flexShrink: 0 };
+const badgeGreen: React.CSSProperties = { background: "#dcfce7", color: "#15803d", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 700, justifySelf: "start" };
+const badgeGray: React.CSSProperties = { background: "#f1f5f9", color: "#64748b", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 600, justifySelf: "start" };
+const badgeBlue: React.CSSProperties = { background: "#e0edff", color: "#1d4ed8", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
+const badgeAmber: React.CSSProperties = { background: "#fef3c7", color: "#b45309", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
+const savedBar: React.CSSProperties = { marginTop: 14, padding: "10px 14px", background: "#dcfce7", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: 10, fontSize: 14 };
+const errorBar: React.CSSProperties = { marginTop: 10, padding: "10px 14px", background: "#fee2e2", color: "#b91c1c", border: "1px solid #fecaca", borderRadius: 10, fontSize: 13 };
+const lbl: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 6, fontSize: 13, fontWeight: 600, color: "#334155" };
+const grid2: React.CSSProperties = { display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" };
+const overlay: React.CSSProperties = { position: "fixed", inset: 0, background: "rgba(15,23,42,.45)", display: "grid", placeItems: "center", padding: 16, zIndex: 50 };
+const modal: React.CSSProperties = { width: "min(700px, 96vw)", maxHeight: "90vh", overflowY: "auto", background: "#fff", borderRadius: 18, padding: 22, display: "grid", gap: 14, boxShadow: "0 30px 70px rgba(15,23,42,.25)" };
+const closeBtn: React.CSSProperties = { border: "none", background: "transparent", fontSize: 18, color: "#94a3b8", cursor: "pointer" };
+const checkRow: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid", borderRadius: 10, padding: "10px 12px", fontSize: 12.5, fontWeight: 500, color: "#334155" };

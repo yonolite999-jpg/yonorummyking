@@ -2,6 +2,8 @@ export const TELEGRAM = "https://t.me/+Dthb4oLJ0dgxM2U1";
 export const WHATSAPP = "https://whatsapp.com/channel/0029Vb6umiEDTkK2Ykp5LU1c";
 
 export type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
+export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club";
+export type Section = "upcoming" | "others";
 export type App = {
   name: string;
   img: string;
@@ -11,6 +13,9 @@ export type App = {
   bonusHigh: number;
   min: number;
   category?: "new";
+  genre?: Genre;
+  desc?: string;
+  section?: Section;
 };
 
 export type Top3Item = {
@@ -206,6 +211,9 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
     if (typeof ov.bonusHigh === "number") merged.bonusHigh = ov.bonusHigh;
     if (typeof ov.min === "number") merged.min = ov.min;
     if ("tag" in ov) merged.tag = ov.tag as Tag | undefined;
+    if ("genre" in ov) merged.genre = ov.genre as Genre | undefined;
+    if (typeof ov.desc === "string") merged.desc = ov.desc;
+    if ("section" in ov) merged.section = ov.section as Section | undefined;
     return merged;
   });
 }
