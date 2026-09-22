@@ -1074,9 +1074,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   .brand-text h1 { font-size: 18px; }
   .brand-text p { font-size: 10px; }
   .brand-logo { width: 44px; height: 44px; }
-  .apps-header { flex-direction: column; align-items: stretch; }
-  .filter-bar { flex-direction: column; }
-  .search-box { min-width: unset; width: 100%; }
+  .apps-header { flex-direction: column; align-items: stretch; gap: 14px; }
+  .filter-bar { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+  .search-box { min-width: unset; width: auto; }
 }
 
 @media (max-width: 560px) {
