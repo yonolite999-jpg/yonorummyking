@@ -1126,3 +1126,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 @media (max-width: 640px) {
   .app-card { grid-template-columns: 0 58px minmax(0,1fr) max-content; }
 }
+.app-card { display: flex; align-items: center; gap: 16px; }
+.app-card .card-info { flex: 1 1 auto; min-width: 0; }
+.app-card .card-actions { flex: 0 0 auto; }
+@media (max-width: 640px) { .app-card { gap: 12px; } }
