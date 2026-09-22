@@ -58,7 +58,6 @@ function Index() {
   const [sort, setSort] = useState("default");
   const [saved, setSaved] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [announce, setAnnounce] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [tIdx, setTIdx] = useState(0);
   const [apps, setApps] = useState(DEFAULT_APPS);
