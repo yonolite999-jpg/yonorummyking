@@ -85,12 +85,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   line-height: 1;
 }
 .brand-text h1 span { color: var(--green-400); }
-.brand-text p {
-  font-size: 11px;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-  margin-top: 2px;
-}
 
 .nav-menu {
   display: flex;
@@ -539,26 +533,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .social-btn:hover { background: rgba(255,255,255,0.05); }
 .social-btn.like.active { color: #ff5f5f; border-color: #ff5f5f; }
 .social-btn.share:hover { color: var(--gold-300); border-color: var(--gold-300); }
-
-/* ===== Ticker ===== */
-.ticker-section { padding: 20px 0; }
-.ticker {
-  background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-card-2) 50%, var(--bg-card) 100%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 14px;
-}
-.ticker-icon { font-size: 22px; animation: bounce 1.6s infinite; }
-@keyframes bounce {
-  0%,100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-.ticker-content { color: var(--text-primary); }
-.ticker-content em { color: var(--gold-300); font-style: normal; margin-left: 4px; }
 
 /* ===== Apps Section ===== */
 .apps-section { padding-bottom: 80px; }
@@ -1300,7 +1274,6 @@ body {
 .floating-app:hover {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 28px rgba(139, 92, 246, 0.55);
 }
-.ticker-content em,
 .seo-title,
 .seo-card h4,
 .footer-brand h4,
@@ -1374,7 +1347,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .brand-logo { width: 38px; height: 38px; flex-shrink: 0; }
   .brand-text { min-width: 0; }
   .brand-text h1 { font-size: 15px; letter-spacing: .6px; white-space: nowrap; }
-  .brand-text p { display: none; }
   .header-actions { gap: 6px; flex-shrink: 0; }
   .lang-select select { padding: 5px 6px; font-size: 11px; max-width: 92px; }
   .hero { padding: 26px 0 36px; }
@@ -1386,7 +1358,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .hero-visual { height: 250px; }
   .hero-logo-ring { width: 180px; height: 180px; }
   .floating-app { width: 52px; height: 52px; border-radius: 14px; }
-  .ticker { padding: 10px 12px; font-size: 12px; }
   .section { padding: 34px 0 16px; }
   .section-title { font-size: 19px; }
   .community-inner, .seo-cards, .footer-inner { grid-template-columns: 1fr; }
