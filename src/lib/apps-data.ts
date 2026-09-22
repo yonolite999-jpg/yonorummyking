@@ -211,6 +211,9 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
     if (typeof ov.bonusHigh === "number") merged.bonusHigh = ov.bonusHigh;
     if (typeof ov.min === "number") merged.min = ov.min;
     if ("tag" in ov) merged.tag = ov.tag as Tag | undefined;
+    if ("genre" in ov) merged.genre = ov.genre as Genre | undefined;
+    if (typeof ov.desc === "string") merged.desc = ov.desc;
+    if ("section" in ov) merged.section = ov.section as Section | undefined;
     return merged;
   });
 }
