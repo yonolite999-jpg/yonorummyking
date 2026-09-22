@@ -1296,6 +1296,119 @@ body {
 }
 .detail-telegram-action { background: linear-gradient(110deg, #2f7dff, #8b5cf6); }
 
+/* ===== Site-wide premium shine ===== */
+.header,
+.hero,
+.app-card,
+.community-section,
+.seo-card,
+.detail-identity,
+.detail-actions,
+.detail-about {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.header::after,
+.hero::after,
+.app-card::after,
+.community-section::after,
+.seo-card::after,
+.detail-identity::after,
+.detail-actions::after,
+.detail-about::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -75%;
+  bottom: -75%;
+  left: -45%;
+  width: 18%;
+  pointer-events: none;
+  transform: rotate(18deg) translateX(-240%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .16), transparent);
+  filter: blur(1px);
+  animation: yonoShineSweep 7s ease-in-out infinite;
+}
+.hero::after { animation-duration: 9s; animation-delay: -2s; }
+.app-card::after { animation-duration: 6.5s; animation-delay: var(--shine-delay, 0s); }
+.app-card:nth-child(3n + 2)::after { --shine-delay: -2.1s; }
+.app-card:nth-child(3n)::after { --shine-delay: -4.2s; }
+.community-section::after,
+.seo-card::after { animation-delay: -3s; }
+.header > *,
+.hero > *,
+.app-card > *,
+.community-section > *,
+.seo-card > *,
+.detail-identity > *,
+.detail-actions > *,
+.detail-about > * { position: relative; z-index: 1; }
+.btn-download,
+.btn-gold,
+.tab.active,
+.comm-btn,
+.detail-primary-action,
+.detail-telegram-action {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-download::after,
+.btn-gold::after,
+.tab.active::after,
+.comm-btn::after,
+.detail-primary-action::after,
+.detail-telegram-action::after {
+  content: '';
+  position: absolute;
+  inset: -80% auto -80% -45%;
+  z-index: -1;
+  width: 28%;
+  pointer-events: none;
+  transform: rotate(18deg) translateX(-250%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: yonoButtonShine 3.4s ease-in-out infinite;
+}
+.brand-logo,
+.hero-logo-ring img,
+.floating-app {
+  animation: yonoGlowPulse 3.8s ease-in-out infinite;
+}
+@keyframes yonoShineSweep {
+  0%, 56% { transform: rotate(18deg) translateX(-240%); opacity: 0; }
+  62% { opacity: 1; }
+  82%, 100% { transform: rotate(18deg) translateX(900%); opacity: 0; }
+}
+@keyframes yonoButtonShine {
+  0%, 42% { transform: rotate(18deg) translateX(-250%); opacity: 0; }
+  50% { opacity: 1; }
+  76%, 100% { transform: rotate(18deg) translateX(620%); opacity: 0; }
+}
+@keyframes yonoGlowPulse {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 0 rgba(104, 164, 255, 0)); }
+  50% { filter: brightness(1.1) drop-shadow(0 0 10px rgba(139, 92, 246, .58)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header::after,
+  .hero::after,
+  .app-card::after,
+  .community-section::after,
+  .seo-card::after,
+  .detail-identity::after,
+  .detail-actions::after,
+  .detail-about::after,
+  .btn-download::after,
+  .btn-gold::after,
+  .tab.active::after,
+  .comm-btn::after,
+  .detail-primary-action::after,
+  .detail-telegram-action::after,
+  .brand-logo,
+  .hero-logo-ring img,
+  .floating-app { animation: none; }
+}
+
 /* Fixed three-way tab alignment: left, center, right on every screen */
 .tabs {
   width: 100%;
