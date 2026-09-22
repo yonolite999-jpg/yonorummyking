@@ -211,12 +211,6 @@ function Index() {
         <div className="container hero-inner">
           <div className="hero-content">
             <div className="hero-badge"><span className="dot"></span> India's #1 Yono Apps Directory</div>
-            <h2 className="hero-title">Download All <span className="gold-text">YONO APPS</span><br />Get ₹55 to ₹500 Instant Bonus</h2>
-            <p className="hero-sub">Rummy · Slots · Bingo · Spin · Arcade — 50+ trusted apps, verified daily. Play, win, and withdraw instantly.</p>
-            <div className="hero-cta">
-              <a href="#apps" className="btn btn-gold">Explore All Apps</a>
-              <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Join Telegram</a>
-            </div>
             <div className="trust-strip">
               <div><strong>10,00,000+</strong><span>Happy Users</span></div>
               <div><strong>₹50 Lakh+</strong><span>Bonus Claimed</span></div>
@@ -225,69 +219,16 @@ function Index() {
           </div>
           <div className="hero-visual">
             <div className="hero-logo-ring"><img src="/logo.jpg" alt="Yono Games Empire Logo" /></div>
-            <div className="floating-coin coin-1">₹</div>
-            <div className="floating-coin coin-2">₹</div>
-            <div className="floating-coin coin-3">₹</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="stats-section">
-        <div className="container">
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon green">●</div>
-              <div><div className="stat-label">Live Visitors</div><div className="stat-value">{visitors}</div><div className="stat-sub">people online now</div></div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon gold">↓</div>
-              <div><div className="stat-label">Total Downloads</div><div className="stat-value">9,75,432</div><div className="stat-sub">across all apps</div></div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon red">⚡</div>
-              <div><div className="stat-label">Downloads Today</div><div className="stat-value">{today.toLocaleString("en-IN")}+</div><div className="stat-sub">and counting</div></div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon blue">▦</div>
-              <div><div className="stat-label">Apps Listed</div><div className="stat-value">50+</div><div className="stat-sub">updated daily</div></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="top-apps">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <h3 className="section-title"><span className="fire">🔥</span> Top 3 Apps Today</h3>
-              <p className="section-sub">Editor's top picks — updated daily</p>
-            </div>
-          </div>
-          <div className="top3-grid">
-            {top3.map((t) => (
-              <div key={t.rank} className={`top3-card ${t.cls}`}>
-                <div className="rank">{t.rank}</div>
-                <Link to="/app/$slug" params={{ slug: slugify(t.name) }}>
-                  <img src={t.img} alt={t.name} style={{ cursor: "pointer" }} />
-                </Link>
-                <span className={`chip ${t.chip}`}>{t.chipText}</span>
-                <h4>
-                  <Link to="/app/$slug" params={{ slug: slugify(t.name) }} style={{ color: "inherit", textDecoration: "none" }}>
-                    {t.name}
-                  </Link>
-                </h4>
-                <div className="bonus">₹100 - ₹500</div>
-                <div className="min">Min Withdraw ₹100</div>
-                {isDirectDownloadUrl(t.url) ? (
-                  <a className="btn btn-download" href={normalizeWebUrl(t.url)} target="_blank" rel="noopener noreferrer" onClick={() => showToast(`Opening ${t.name} download…`)}>Download</a>
-                ) : (
-                  <button className="btn btn-download" onClick={() => downloadApp(t)}>Download</button>
-                )}
-                <div className="social-row">
-                  <button className={`social-btn like${saved.includes(t.name) ? " active" : ""}`} onClick={() => toggleSave(t.name)}>{saved.includes(t.name) ? "♥" : "♡"} <span>Like</span></button>
-                  <button className="social-btn share" onClick={() => shareApp(t)}>↗ <span>Share</span></button>
-                </div>
-              </div>
+            {apps.slice(0, 4).map((app, i) => (
+              <Link
+                key={app.name}
+                to="/app/$slug"
+                params={{ slug: slugify(app.name) }}
+                className={`floating-app fa-${i + 1}`}
+                aria-label={app.name}
+              >
+                <img src={app.img} alt={app.name} loading="lazy" onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+              </Link>
             ))}
           </div>
         </div>
