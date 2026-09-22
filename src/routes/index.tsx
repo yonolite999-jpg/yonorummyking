@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
+import { getAppSettings } from "@/lib/apps-settings.functions";
 import {
   DEFAULT_APPS,
   TELEGRAM,
@@ -53,6 +55,7 @@ const TICKER_MSGS = [
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
 
 function Index() {
+  const getCloudSettings = useServerFn(getAppSettings);
   const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("default");
@@ -70,13 +73,16 @@ function Index() {
       setApps(ordered);
     };
     refresh();
+    void getCloudSettings().then((settings) => {
+      setApps(applyOrder(applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides), settings.appOrder));
+    }).catch(() => {});
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("yge:overrides-changed", refresh);
     };
-  }, []);
+  }, [getCloudSettings]);
 
   useEffect(() => {
     try {
