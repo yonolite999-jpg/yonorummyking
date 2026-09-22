@@ -1344,3 +1344,57 @@ body {
 
 /* Floating chat bubbles removed: they covered the Download buttons */
 .float-buttons { display: none !important; }
+
+/* ===== Mobile polish (header + global) ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+@media (max-width: 960px) {
+  .nav-menu {
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    transform: translateY(-14px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease, visibility .25s;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+  .nav-menu.open {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .header { position: sticky; }
+  .header-inner { position: relative; padding: 10px 14px; gap: 10px; }
+}
+@media (max-width: 640px) {
+  .container { padding-left: 14px; padding-right: 14px; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand-logo { width: 38px; height: 38px; flex-shrink: 0; }
+  .brand-text { min-width: 0; }
+  .brand-text h1 { font-size: 15px; letter-spacing: .6px; white-space: nowrap; }
+  .brand-text p { display: none; }
+  .header-actions { gap: 6px; flex-shrink: 0; }
+  .lang-select select { padding: 5px 6px; font-size: 11px; max-width: 92px; }
+  .hero { padding: 26px 0 36px; }
+  .hero-inner { gap: 24px; }
+  .hero-badge { font-size: 11px; padding: 6px 12px; }
+  .trust-strip { gap: 8px; }
+  .trust-strip strong { font-size: 15px; }
+  .trust-strip span { font-size: 10px; }
+  .hero-visual { height: 250px; }
+  .hero-logo-ring { width: 180px; height: 180px; }
+  .floating-app { width: 52px; height: 52px; border-radius: 14px; }
+  .ticker { padding: 10px 12px; font-size: 12px; }
+  .section { padding: 34px 0 16px; }
+  .section-title { font-size: 19px; }
+  .community-inner, .seo-cards, .footer-inner { grid-template-columns: 1fr; }
+  .footer { padding-bottom: 24px; }
+  img, video { max-width: 100%; }
+}
+@media (max-width: 400px) {
+  .brand-text h1 { font-size: 13px; }
+  .app-card { padding: 10px; gap: 10px; }
+  .app-card h5 { font-size: 16px; }
+}
