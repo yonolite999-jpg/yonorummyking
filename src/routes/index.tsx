@@ -344,8 +344,11 @@ function Index() {
                           {app.name}
                         </Link>
                       </h5>
-                      <div className="bonus-row">🎁 Sign Up Bonus ₹{app.bonusLow}-{app.bonusHigh}</div>
-                      <div className="min-row">🏦 Min. Withdrawal ₹{app.min}</div>
+                      <div className="meta-row">
+                        <span className="star">★</span>
+                        <span className="rating">4.9</span>
+                        <span className="meta-text">₹{app.bonusLow}–₹{app.bonusHigh} · Min ₹{app.min}</span>
+                      </div>
                     </div>
                     <div className="card-actions">
                       {isDirectDownloadUrl(app.url) ? (
