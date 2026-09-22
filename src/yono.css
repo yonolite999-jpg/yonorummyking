@@ -1114,3 +1114,10 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   .app-card .meta-row { font-size: 12px; gap: 6px; }
   .app-card .card-actions .btn-download { padding: 10px 16px; font-size: 13px; }
 }
+.app-card > a { display: block; width: 78px; height: 78px; flex: none; }
+.app-card > a img { display: block; width: 100%; height: 100%; }
+.app-card .card-actions { align-items: flex-end; }
+.app-card .card-actions .btn-download { width: auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .app-card > a { width: 58px; height: 58px; }
+}
