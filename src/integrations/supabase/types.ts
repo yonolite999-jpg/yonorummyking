@@ -14,7 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      site_settings: {
+        Row: {
+          added_apps: Json
+          app_order: Json
+          app_overrides: Json
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          added_apps?: Json
+          app_order?: Json
+          app_overrides?: Json
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          added_apps?: Json
+          app_order?: Json
+          app_overrides?: Json
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
