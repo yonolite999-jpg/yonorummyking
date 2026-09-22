@@ -42,7 +42,7 @@ export const getAppSettings = createServerFn({ method: "GET" }).handler(async ()
 });
 
 export const saveAppSettings = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ password: z.string(), settings: settingsSchema }).parse(input))
+  .validator((input) => z.object({ password: z.string(), settings: settingsSchema }).parse(input))
   .handler(async ({ data }) => {
     if (data.password !== "yono-admin") throw new Error("Admin access denied");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
