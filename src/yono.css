@@ -1121,3 +1121,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 @media (max-width: 640px) {
   .app-card > a { width: 58px; height: 58px; }
 }
+.app-card { grid-template-columns: 0 78px minmax(0,1fr) max-content; }
+.app-card .card-info { min-width: 0; overflow: hidden; }
+@media (max-width: 640px) {
+  .app-card { grid-template-columns: 0 58px minmax(0,1fr) max-content; }
+}
