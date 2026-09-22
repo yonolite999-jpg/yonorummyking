@@ -69,8 +69,11 @@ function DownloadIcon() {
 function AppDetail() {
   const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
-  const [app, setApp] = useState<App | undefined>(() => findAppBySlug(DEFAULT_APPS, slug));
-  const [ready, setReady] = useState(() => Boolean(findAppBySlug(DEFAULT_APPS, slug)));
+  const [app, setApp] = useState<App | undefined>(() => {
+    const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+    return findAppBySlug(apps, slug);
+  });
+  const [ready, setReady] = useState(() => Boolean(app));
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
