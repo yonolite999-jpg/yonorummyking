@@ -1341,3 +1341,6 @@ body {
   .search-box { width: auto; min-width: 140px; }
   .search-box input { width: 120px; }
 }
+
+/* Floating chat bubbles removed: they covered the Download buttons */
+.float-buttons { display: none !important; }

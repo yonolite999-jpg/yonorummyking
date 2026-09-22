@@ -357,10 +357,6 @@ function Index() {
         </div>
       </footer>
 
-      <div className="float-buttons">
-        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="float-btn wa" aria-label="WhatsApp">WA</a>
-        <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="float-btn tg" aria-label="Telegram">TG</a>
-      </div>
 
       <div className={`toast${toast ? " show" : ""}`} id="toast">{toast}</div>
     </>
