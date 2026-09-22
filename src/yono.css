@@ -1398,3 +1398,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .app-card { padding: 10px; gap: 10px; }
   .app-card h5 { font-size: 16px; }
 }
+
+/* keep cards inside the grid on small screens */
+.app-card { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
