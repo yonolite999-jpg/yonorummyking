@@ -13,7 +13,6 @@ import {
   loadOverrides,
   loadOrder,
   slugify,
-  type Tag,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/")({
@@ -30,16 +29,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const TAG_LABELS: Record<Tag, { text: string; cls: string }> = {
-  new: { text: "NEW", cls: "new" },
-  top: { text: "TOP", cls: "top" },
-  vip: { text: "VIP", cls: "vip" },
-  hot: { text: "HOT", cls: "hot" },
-  hb: { text: "HIGH BONUS", cls: "hb" },
-  verified: { text: "VERIFIED", cls: "verified" },
-};
-
-
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
 
 function Index() {
@@ -47,7 +36,6 @@ function Index() {
   const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("default");
-  const [saved, setSaved] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [apps, setApps] = useState(DEFAULT_APPS);
@@ -71,40 +59,9 @@ function Index() {
     };
   }, [getCloudSettings]);
 
-  useEffect(() => {
-    try {
-      setSaved(JSON.parse(localStorage.getItem("yge_saved") || "[]"));
-    } catch {}
-  }, []);
-
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
-  };
-
-  const shareApp = async (app: { name: string }) => {
-    const url = `${window.location.origin}/app/${slugify(app.name)}`;
-    const shareData = { title: app.name, text: `Check out ${app.name} on Yono Games Empire`, url };
-    try {
-      if (navigator.share) { await navigator.share(shareData); return; }
-    } catch {}
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Link copied to clipboard");
-    } catch {
-      showToast(url);
-    }
-  };
-
-  const toggleSave = (name: string) => {
-    setSaved((prev) => {
-      const next = prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name];
-      try {
-        localStorage.setItem("yge_saved", JSON.stringify(next));
-      } catch {}
-      showToast(prev.includes(name) ? `Removed ${name} from saved` : `Saved ${name} to your list!`);
-      return next;
-    });
   };
 
   const filtered = useMemo(() => {
@@ -201,44 +158,36 @@ function Index() {
 
           {filtered.length > 0 ? (
             <div className="apps-grid">
-              {filtered.map((app, i) => {
-                const tagInfo = app.tag ? TAG_LABELS[app.tag] : null;
-                const isSaved = saved.includes(app.name);
-                return (
-                  <div className="app-card" key={app.name}>
-                    <div className="num">{i + 1}</div>
-                    <div className={`heart${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)}>{isSaved ? "♥" : "♡"}</div>
+              {filtered.map((app) => (
+                <article className="app-card" key={app.name}>
+                  <Link
+                    to="/app/$slug"
+                    params={{ slug: slugify(app.name) }}
+                    className="app-card-logo"
+                    aria-label={`${app.name} details`}
+                  >
+                    <img
+                      src={app.img}
+                      alt={app.name}
+                      width="112"
+                      height="112"
+                      loading="lazy"
+                      onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")}
+                    />
+                  </Link>
+                  <h5>
                     <Link to="/app/$slug" params={{ slug: slugify(app.name) }}>
-                      <img src={app.img} alt={app.name} loading="lazy" style={{ cursor: "pointer" }} onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")} />
+                      {app.name}
                     </Link>
-                    {tagInfo && <span className={`chip ${tagInfo.cls}`}>{tagInfo.text}</span>}
-                    <div className="card-info">
-                      <h5>
-                        <Link to="/app/$slug" params={{ slug: slugify(app.name) }} style={{ color: "inherit", textDecoration: "none" }}>
-                          {app.name}
-                        </Link>
-                      </h5>
-                      <div className="meta-row">
-                        <span className="star">★</span>
-                        <span className="rating">4.9</span>
-                        <span className="meta-text">₹{app.bonusLow}–₹{app.bonusHigh} · Min ₹{app.min}</span>
-                      </div>
-                    </div>
-                    <div className="card-actions">
-                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download">⬇ Download</Link>
-                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-outline">Details</Link>
-                      <div className="social-row">
-                        <button className={`social-btn like${isSaved ? " active" : ""}`} onClick={() => toggleSave(app.name)} aria-label="Like">
-                          {isSaved ? "♥" : "♡"} <span>Like</span>
-                        </button>
-                        <button className="social-btn share" onClick={() => shareApp(app)} aria-label="Share">
-                          ↗ <span>Share</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+                  </h5>
+                  <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="app-guide-btn">
+                    Read guide
+                  </Link>
+                  <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download app-download-btn">
+                    <span aria-hidden="true">⬇</span> Download
+                  </Link>
+                </article>
+              ))}
             </div>
           ) : (
             <div className="empty-state" style={{ display: "block" }}>
