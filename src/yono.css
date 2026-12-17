@@ -1664,3 +1664,141 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .app-card .card-actions .app-download-btn,
   .app-card .app-download-btn { min-height: 31px; font-size: 11px; }
 }
+
+/* ===== One-click classic / photo card theme switcher ===== */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(47, 125, 255, 0.18), rgba(139, 92, 246, 0.18));
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.theme-switch:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-400);
+  background: linear-gradient(90deg, rgba(47, 125, 255, 0.28), rgba(139, 92, 246, 0.28));
+}
+.theme-switch:focus-visible { outline: 2px solid var(--green-400); outline-offset: 2px; }
+.apps-section[data-card-theme="photo"] .app-card .card-info {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+.apps-section[data-card-theme="photo"] .app-card .meta-row { display: none; }
+.apps-section[data-card-theme="photo"] .app-card .card-actions {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+}
+.apps-section[data-card-theme="classic"] .apps-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.apps-section[data-card-theme="classic"] .app-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 18px;
+  border-color: rgba(80, 140, 255, 0.28);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #0b1630 0%, #071024 100%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+.apps-section[data-card-theme="classic"] .app-card:hover {
+  border-color: rgba(120, 170, 255, 0.6);
+  box-shadow: 0 14px 36px rgba(20, 60, 160, 0.35);
+}
+.apps-section[data-card-theme="classic"] .app-card > a.app-card-logo {
+  width: 78px;
+  height: 78px;
+  margin: 0;
+  flex: 0 0 78px;
+}
+.apps-section[data-card-theme="classic"] .app-card .app-card-logo img {
+  width: 78px;
+  height: 78px;
+  border-radius: 18px;
+}
+.apps-section[data-card-theme="classic"] .app-card .card-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.apps-section[data-card-theme="classic"] .app-card h5 {
+  display: block;
+  min-height: 0;
+  margin: 0 0 6px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 26px;
+  font-style: normal;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apps-section[data-card-theme="classic"] .app-card .meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #dbe4f7;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apps-section[data-card-theme="classic"] .app-card .meta-row .star,
+.apps-section[data-card-theme="classic"] .app-card .meta-row .rating { color: #68a4ff; }
+.apps-section[data-card-theme="classic"] .app-card .app-guide-btn { display: none; }
+.apps-section[data-card-theme="classic"] .app-card .card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto;
+  align-items: center;
+}
+.apps-section[data-card-theme="classic"] .app-card .card-actions .app-download-btn {
+  width: auto;
+  min-height: 0;
+  padding: 14px 26px;
+  background: linear-gradient(90deg, #2f7dff 0%, #8b5cf6 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(60, 90, 255, 0.35);
+  font-family: 'Poppins', sans-serif;
+  font-size: 17px;
+  font-style: normal;
+}
+.apps-section[data-card-theme="classic"] .app-card .app-download-btn > span {
+  font-size: 17px;
+  font-style: normal;
+}
+@media (max-width: 640px) {
+  .theme-switch { min-height: 34px; padding: 6px 10px; font-size: 11px; }
+  .apps-section[data-card-theme="classic"] .apps-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .apps-section[data-card-theme="classic"] .app-card { min-height: 0; padding: 12px; gap: 12px; border-radius: 20px; }
+  .apps-section[data-card-theme="classic"] .app-card > a.app-card-logo { width: 58px; height: 58px; flex-basis: 58px; }
+  .apps-section[data-card-theme="classic"] .app-card .app-card-logo img { width: 58px; height: 58px; border-radius: 14px; }
+  .apps-section[data-card-theme="classic"] .app-card h5 { margin-bottom: 4px; font-size: 18px; }
+  .apps-section[data-card-theme="classic"] .app-card .meta-row { gap: 6px; font-size: 12px; }
+  .apps-section[data-card-theme="classic"] .app-card .card-actions .app-download-btn { padding: 10px 16px; font-size: 13px; }
+  .apps-section[data-card-theme="classic"] .app-card .app-download-btn > span { font-size: 14px; }
+}
+@media (max-width: 400px) {
+  .apps-section[data-card-theme="classic"] .app-card { padding: 10px; gap: 10px; }
+  .apps-section[data-card-theme="classic"] .app-card h5 { font-size: 16px; }
+  .apps-section[data-card-theme="classic"] .app-card .meta-row { font-size: 11px; }
+  .apps-section[data-card-theme="classic"] .app-card .card-actions .app-download-btn { padding: 9px 12px; font-size: 12px; }
+}

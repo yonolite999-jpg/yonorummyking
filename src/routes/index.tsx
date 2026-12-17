@@ -30,12 +30,15 @@ export const Route = createFileRoute("/")({
 });
 
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
+type CardTheme = "classic" | "photo";
+const CARD_THEME_KEY = "yge_card_theme";
 
 function Index() {
   const getCloudSettings = useServerFn(getAppSettings);
   const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("default");
+  const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [apps, setApps] = useState(DEFAULT_APPS);
@@ -59,9 +62,25 @@ function Index() {
     };
   }, [getCloudSettings]);
 
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem(CARD_THEME_KEY);
+      if (savedTheme === "classic" || savedTheme === "photo") setCardTheme(savedTheme);
+    } catch {}
+  }, []);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const toggleCardTheme = () => {
+    const nextTheme: CardTheme = cardTheme === "photo" ? "classic" : "photo";
+    setCardTheme(nextTheme);
+    try {
+      window.localStorage.setItem(CARD_THEME_KEY, nextTheme);
+    } catch {}
+    showToast(nextTheme === "classic" ? "Classic theme activated" : "New theme activated");
   };
 
   const filtered = useMemo(() => {
@@ -133,7 +152,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="section apps-section" id="apps">
+      <section className="section apps-section" id="apps" data-card-theme={cardTheme}>
         <div className="container">
           <div className="apps-header">
             <div className="tabs">
@@ -153,6 +172,14 @@ function Index() {
                 <option value="bonusLow">Bonus: Low</option>
                 <option value="az">A - Z</option>
               </select>
+              <button
+                type="button"
+                className="theme-switch"
+                onClick={toggleCardTheme}
+                aria-label={`Switch to ${cardTheme === "photo" ? "classic" : "new"} theme`}
+              >
+                <span aria-hidden="true">⇄</span> {cardTheme === "photo" ? "Classic Theme" : "New Theme"}
+              </button>
             </div>
           </div>
 
@@ -175,17 +202,26 @@ function Index() {
                       onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")}
                     />
                   </Link>
-                  <h5>
-                    <Link to="/app/$slug" params={{ slug: slugify(app.name) }}>
-                      {app.name}
-                    </Link>
-                  </h5>
+                  <div className="card-info">
+                    <h5>
+                      <Link to="/app/$slug" params={{ slug: slugify(app.name) }}>
+                        {app.name}
+                      </Link>
+                    </h5>
+                    <div className="meta-row">
+                      <span className="star">★</span>
+                      <span className="rating">4.9</span>
+                      <span className="meta-text">₹{app.bonusLow}–₹{app.bonusHigh} · Min ₹{app.min}</span>
+                    </div>
+                  </div>
                   <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="app-guide-btn">
                     Read guide
                   </Link>
-                  <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download app-download-btn">
-                    <span aria-hidden="true">⬇</span> Download
-                  </Link>
+                  <div className="card-actions">
+                    <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download app-download-btn">
+                      <span aria-hidden="true">⬇</span> Download
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>
