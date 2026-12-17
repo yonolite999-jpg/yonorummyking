@@ -16,23 +16,24 @@ export type Database = {
     Tables: {
       site_settings: {
         Row: {
-          added_apps: Json
-          app_order: Json
-          app_overrides: Json
+          added_apps: NonNullable<Json>
+          app_order: NonNullable<Json>
+          app_overrides: NonNullable<Json>
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          added_apps?: Json
-          app_order?: Json
-          app_overrides?: Json
+          added_apps?: NonNullable<Json>
+          app_order?: NonNullable<Json>
+          app_overrides?: NonNullable<Json>
           id: string
           updated_at?: string
         }
         Update: {
-          added_apps?: Json
-          app_order?: Json
-          app_overrides?: Json
+          added_apps?: NonNullable<Json>
+          app_order?: NonNullable<Json>
+          app_overrides?: NonNullable<Json>
           id?: string
           updated_at?: string
         }
