@@ -10,9 +10,10 @@ const appSchema = z.object({
   bonusHigh: z.number().finite(),
   min: z.number().finite(),
   category: z.literal("new").optional(),
-  genre: z.enum(["Rummy", "Slots", "Arcade", "VIP Club"]).optional(),
+  genre: z.enum(["Rummy", "Slots", "Arcade", "VIP Club", "Puzzle", "Strategy", "Casual", "Board & Card", "Other"]).optional(),
   desc: z.string().max(10_000).optional(),
   section: z.enum(["upcoming", "others"]).optional(),
+  approvedFreeToPlay: z.boolean().optional(),
 });
 
 const overrideSchema = appSchema.partial();
@@ -21,6 +22,7 @@ const settingsSchema = z.object({
   appOverrides: z.record(z.string(), overrideSchema),
   addedApps: z.array(appSchema),
   appOrder: z.array(z.string()),
+  cardTheme: z.enum(["photo", "classic"]),
 });
 
 export type CloudAppSettings = z.infer<typeof settingsSchema>;
@@ -29,7 +31,7 @@ export const getAppSettings = createServerFn({ method: "GET" }).handler(async ()
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("site_settings")
-    .select("app_overrides, added_apps, app_order")
+    .select("app_overrides, added_apps, app_order, card_theme")
     .eq("id", "apps")
     .single();
 
@@ -38,6 +40,7 @@ export const getAppSettings = createServerFn({ method: "GET" }).handler(async ()
     appOverrides: data.app_overrides,
     addedApps: data.added_apps,
     appOrder: data.app_order,
+    cardTheme: data.card_theme,
   });
 });
 
@@ -51,6 +54,7 @@ export const saveAppSettings = createServerFn({ method: "POST" })
       app_overrides: data.settings.appOverrides,
       added_apps: data.settings.addedApps,
       app_order: data.settings.appOrder,
+      card_theme: data.settings.cardTheme,
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error(`Could not save app settings: ${error.message}`);

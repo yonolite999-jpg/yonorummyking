@@ -2,7 +2,7 @@ export const TELEGRAM = "https://t.me/+Dthb4oLJ0dgxM2U1";
 export const WHATSAPP = "https://whatsapp.com/channel/0029Vb6umiEDTkK2Ykp5LU1c";
 
 export type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
-export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club";
+export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club" | "Puzzle" | "Strategy" | "Casual" | "Board & Card" | "Other";
 export type Section = "upcoming" | "others";
 export type App = {
   name: string;
@@ -16,6 +16,7 @@ export type App = {
   genre?: Genre;
   desc?: string;
   section?: Section;
+  approvedFreeToPlay?: boolean;
 };
 
 export type Top3Item = {

@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN card_theme text NOT NULL DEFAULT 'photo';

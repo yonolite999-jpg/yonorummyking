@@ -19,6 +19,7 @@ export type Database = {
           added_apps: NonNullable<Json>
           app_order: NonNullable<Json>
           app_overrides: NonNullable<Json>
+          card_theme: string
           id: string
           updated_at: string
         }
@@ -27,6 +28,7 @@ export type Database = {
           added_apps?: NonNullable<Json>
           app_order?: NonNullable<Json>
           app_overrides?: NonNullable<Json>
+          card_theme?: string
           id: string
           updated_at?: string
         }
@@ -34,6 +36,7 @@ export type Database = {
           added_apps?: NonNullable<Json>
           app_order?: NonNullable<Json>
           app_overrides?: NonNullable<Json>
+          card_theme?: string
           id?: string
           updated_at?: string
         }

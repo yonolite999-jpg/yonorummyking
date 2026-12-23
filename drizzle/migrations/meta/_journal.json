@@ -8,6 +8,13 @@
       "when": 1798000175968,
       "tag": "0000_restrict_site_settings_public_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798026873755,
+      "tag": "0001_add_directory_card_theme_setting",
+      "breakpoints": true
     }
   ]
 }
