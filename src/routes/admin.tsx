@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { getAppSettings, saveAppSettings } from "@/lib/apps-settings.functions";
+import { getAdminAppSettings, saveAppSettings } from "@/lib/apps-settings.functions";
 import {
   DEFAULT_APPS,
   TELEGRAM,
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/admin")({
 const PASS_KEY = "yge_admin_ok";
 const ADMIN_PASSWORD = "yono-admin";
 
-const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 100, bonusHigh: 500, min: 100, genre: "Rummy", desc: "" };
+const EMPTY_APP: App = { name: "", img: "", url: "", bonusLow: 0, bonusHigh: 0, min: 0, genre: "Casual", desc: "", approvedFreeToPlay: false };
 
 function isWebUrl(value: string) {
   return Boolean(normalizeWebUrl(value));
@@ -105,7 +105,7 @@ function Admin() {
 type EditState = { origName: string | null; addedIndex: number | null; draft: App };
 
 function AdminPanel({ onLogout }: { onLogout: () => void }) {
-  const getCloudSettings = useServerFn(getAppSettings);
+  const getCloudSettings = useServerFn(getAdminAppSettings);
   const saveCloudSettings = useServerFn(saveAppSettings);
   const [appOv, setAppOv] = useState<Overrides>({});
   const [q, setQ] = useState("");
@@ -113,17 +113,20 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [saveErr, setSaveErr] = useState("");
   const [added, setAdded] = useState<App[]>([]);
   const [order, setOrder] = useState<string[]>([]);
+  const [cardTheme, setCardTheme] = useState<"photo" | "classic">("photo");
   const [edit, setEdit] = useState<EditState | null>(null);
   const [modalErr, setModalErr] = useState("");
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void getCloudSettings().then((settings) => {
+    void getCloudSettings({ data: { password: ADMIN_PASSWORD } }).then((settings) => {
       if (!active) return;
       setAppOv(settings.appOverrides);
       setAdded(settings.addedApps);
       setOrder(settings.appOrder);
+      setCardTheme(settings.cardTheme);
+      window.localStorage.setItem("yge_card_theme", settings.cardTheme);
       saveOverrides(OVERRIDES_KEY, settings.appOverrides);
       saveAddedApps(settings.addedApps);
       saveOrder(settings.appOrder);
@@ -132,25 +135,36 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       setAppOv(loadOverrides(OVERRIDES_KEY));
       setAdded(loadAddedApps());
       setOrder(loadOrder());
+      const savedTheme = window.localStorage.getItem("yge_card_theme");
+      if (savedTheme === "photo" || savedTheme === "classic") setCardTheme(savedTheme);
     });
     return () => { active = false; };
   }, [getCloudSettings]);
 
-  const persist = async (nextOv: Overrides, nextAdded: App[], nextOrder: string[]) => {
+  const persist = async (nextOv: Overrides, nextAdded: App[], nextOrder: string[], nextTheme: "photo" | "classic" = cardTheme) => {
     try {
       await saveCloudSettings({ data: {
         password: ADMIN_PASSWORD,
-        settings: { appOverrides: nextOv, addedApps: nextAdded, appOrder: nextOrder },
+        settings: { appOverrides: nextOv, addedApps: nextAdded, appOrder: nextOrder, cardTheme: nextTheme },
       } });
       saveOverrides(OVERRIDES_KEY, nextOv);
       saveAddedApps(nextAdded);
       saveOrder(nextOrder);
+      window.localStorage.setItem("yge_card_theme", nextTheme);
       window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
       return true;
     } catch (error) {
       setSaveErr(error instanceof Error ? error.message : "Save failed. Please try again.");
       return false;
     }
+  };
+
+  const chooseCardTheme = async (nextTheme: "photo" | "classic") => {
+    if (nextTheme === cardTheme) return;
+    setSaveErr("");
+    if (!await persist(appOv, added, order, nextTheme)) return;
+    setCardTheme(nextTheme);
+    flash();
   };
 
   const combined = useMemo(() => {
@@ -237,9 +251,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       genre: d.genre,
       desc: d.desc?.trim() || undefined,
       section: d.section,
-      bonusLow: Number(d.bonusLow) || 0,
-      bonusHigh: Number(d.bonusHigh) || 0,
-      min: Number(d.min) || 100,
+      approvedFreeToPlay: d.approvedFreeToPlay === true,
     };
 
     if (edit.origName === null) {
@@ -301,24 +313,39 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>Apps ({combined.length})</h1>
-            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Edit name, image, download URL, description and section for every app.</p>
+            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Manage game details and approve only eligible free-to-play listings.</p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <input style={{ ...input, minWidth: 200 }} placeholder="Search apps…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button style={btnPrimary} onClick={openNew}>+ Add New App</button>
+            <button style={btnPrimary} onClick={openNew}>+ Add New Game</button>
           </div>
         </div>
 
         {saved && <div style={savedBar}>✓ Saved</div>}
         {saveErr && <div style={errorBar}>{saveErr}</div>}
 
+        <section style={{ ...tableCard, padding: 18 }} aria-labelledby="layout-setting-title">
+          <div style={{ marginBottom: 12 }}>
+            <h2 id="layout-setting-title" style={{ margin: 0, color: "#0f172a", fontSize: 17, fontWeight: 800 }}>Public game-card layout</h2>
+            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Choose the layout every visitor sees. You can switch it with one click.</p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {(["photo", "classic"] as const).map((theme) => {
+              const selected = cardTheme === theme;
+              return <button key={theme} type="button" aria-pressed={selected} onClick={() => void chooseCardTheme(theme)} style={{ ...btnSoft, display: "grid", gap: 3, minWidth: 180, textAlign: "left", background: selected ? "linear-gradient(100deg,#2f7dff,#8b5cf6)" : "#fff", borderColor: selected ? "transparent" : "#d7dde8", color: selected ? "#fff" : "#0f172a" }}>
+                <strong>{theme === "photo" ? "Three-column grid" : "Compact single-line rows"}</strong>
+                <span style={{ fontSize: 12, opacity: .8 }}>{selected ? "Currently shown on the site" : "Click to switch site layout"}</span>
+              </button>;
+            })}
+          </div>
+        </section>
+
         <div style={tableCard}>
           <div style={{ ...trow, ...thead }}>
-            <span>#</span><span>App</span><span>Category</span><span>Bonus</span><span>Link</span><span style={{ textAlign: "right" }}>Actions</span>
+            <span>#</span><span>Game</span><span>Category</span><span>Public listing</span><span style={{ textAlign: "right" }}>Actions</span>
           </div>
           {filtered.map((a) => {
             const pos = combined.findIndex((x) => x.name === a.name) + 1;
-            const custom = Boolean(a.url && a.url !== TELEGRAM);
             return (
               <div key={a.name} style={trow}>
                 <div style={{ display: "grid", gap: 4, justifyItems: "center" }}>
@@ -338,11 +365,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 </div>
                 <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
                   <span style={{ color: "#475569", fontSize: 13 }}>{a.genre ?? "Rummy"}</span>
-                  {a.section === "others" && <span style={badgeBlue}>OTHERS GAME</span>}
                   {a.section === "upcoming" && <span style={badgeAmber}>UPCOMING</span>}
                 </div>
-                <span style={{ color: "#334155", fontSize: 13 }}>₹{a.bonusLow}-{a.bonusHigh}</span>
-                <span style={custom ? badgeGreen : badgeGray}>{custom ? "✓ Custom" : "Default"}</span>
+                <span style={a.approvedFreeToPlay ? badgeGreen : badgeGray}>{a.approvedFreeToPlay ? "✓ Approved" : "Hidden until approved"}</span>
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
                   <button style={btnLink} onClick={() => openEdit(a)}>Edit</button>
                    <button style={btnLinkDanger} onClick={() => void deleteApp(a)}>Delete</button>
@@ -358,7 +383,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
         <div style={overlay} onClick={(e) => { if (e.target === e.currentTarget) setEdit(null); }}>
           <div style={modal} role="dialog" aria-modal="true" aria-label="Edit app">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>{edit.origName === null ? "Add New App" : "Edit App"}</h2>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>{edit.origName === null ? "Add New Game" : "Edit Game"}</h2>
               <button style={closeBtn} aria-label="Close" onClick={() => setEdit(null)}>✕</button>
             </div>
 
@@ -389,8 +414,8 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
             <div style={grid2}>
               <label style={lbl}>Category
-                <select style={input} value={edit.draft.genre ?? "Rummy"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, genre: e.target.value as Genre } })}>
-                  <option>Rummy</option><option>Slots</option><option>Arcade</option><option>VIP Club</option>
+                <select style={input} value={edit.draft.genre ?? "Casual"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, genre: e.target.value as Genre } })}>
+                  <option>Arcade</option><option>Puzzle</option><option>Strategy</option><option>Casual</option><option>Board &amp; Card</option><option>Other</option>
                 </select>
               </label>
               <label style={lbl}>Badge
@@ -406,22 +431,10 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
               </label>
             </div>
 
-            <div style={grid2}>
-              <label style={lbl}>Bonus (₹ low – high)
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input type="number" style={input} value={edit.draft.bonusLow} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, bonusLow: Number(e.target.value) } })} />
-                  <input type="number" style={input} value={edit.draft.bonusHigh} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, bonusHigh: Number(e.target.value) } })} />
-                </div>
-              </label>
-              <label style={lbl}>Min Withdrawal (₹)
-                <input type="number" style={input} value={edit.draft.min} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, min: Number(e.target.value) } })} />
-              </label>
-            </div>
-
-            <label style={lbl}>Download URL (per-app override)
-              <input type="text" inputMode="url" style={input} placeholder="https://example.com/app.apk"
+            <label style={lbl}>Game page or destination URL
+              <input type="text" inputMode="url" style={input} placeholder="https://example.com/game"
                 value={edit.draft.url ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, url: e.target.value } })} />
-              <span style={{ color: "#6366f1", fontSize: 12 }}>Leave blank to use the platform default. When set, this URL is used only for this app.</span>
+              <span style={{ color: "#6366f1", fontSize: 12 }}>Add a destination only when it is appropriate for this free-to-play listing.</span>
             </label>
 
             <label style={lbl}>Description
@@ -429,16 +442,19 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 value={edit.draft.desc ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, desc: e.target.value } })} />
             </label>
 
+            <div style={lbl}>Publishing eligibility
+              <label style={{ ...checkRow, background: edit.draft.approvedFreeToPlay ? "#ecfdf5" : "#f8fafc", borderColor: edit.draft.approvedFreeToPlay ? "#86efac" : "#dbe2ea" }}>
+                <input type="checkbox" checked={edit.draft.approvedFreeToPlay === true}
+                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, approvedFreeToPlay: e.target.checked } })} />
+                <span>I confirm this game is legal for its intended audience, age-appropriate, free to play, and has no betting, deposits, or cash rewards. Unchecked games stay hidden from the public directory.</span>
+              </label>
+            </div>
+
             <div style={lbl}>Section
               <label style={{ ...checkRow, background: "#fffbeb", borderColor: "#fde68a" }}>
                 <input type="checkbox" checked={edit.draft.section === "upcoming"}
                   onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "upcoming" : undefined } })} />
                 <span>Mark as <strong>Upcoming App</strong> — appears in the "Upcoming Apps" section on the home page instead of the main list.</span>
-              </label>
-              <label style={{ ...checkRow, background: "#eff6ff", borderColor: "#bfdbfe" }}>
-                <input type="checkbox" checked={edit.draft.section === "others"}
-                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "others" : undefined } })} />
-                <span>Mark as <strong>Others Game</strong> — appears in the "Others Game" folder tab instead of the All Apps list.</span>
               </label>
             </div>
 
@@ -446,7 +462,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
               <button style={btnSoft} onClick={() => setEdit(null)}>Cancel</button>
-              <button style={btnPrimary} onClick={() => void saveModal()}>Save App</button>
+              <button style={btnPrimary} onClick={() => void saveModal()}>Save Game</button>
             </div>
           </div>
         </div>
@@ -467,7 +483,7 @@ const btnLinkDanger: React.CSSProperties = { ...btnLink, color: "#dc2626" };
 const miniBtn: React.CSSProperties = { border: "1px solid #d7dde8", background: "#fff", borderRadius: 6, width: 24, height: 20, cursor: "pointer", fontSize: 10, color: "#475569", lineHeight: 1 };
 const posInput: React.CSSProperties = { width: 46, textAlign: "center", padding: "3px 4px", borderRadius: 6, border: "1px solid #d7dde8", fontSize: 12, color: "#475569" };
 const tableCard: React.CSSProperties = { marginTop: 16, background: "#fff", border: "1px solid #e4e8f0", borderRadius: 14, overflow: "hidden" };
-const trow: React.CSSProperties = { display: "grid", gridTemplateColumns: "64px minmax(160px,2fr) 130px 110px 110px 130px", gap: 12, alignItems: "center", padding: "10px 14px", borderBottom: "1px solid #eef1f6" };
+const trow: React.CSSProperties = { display: "grid", gridTemplateColumns: "64px minmax(160px,2fr) 130px 160px 130px", gap: 12, alignItems: "center", padding: "10px 14px", borderBottom: "1px solid #eef1f6" };
 const thead: React.CSSProperties = { background: "#f8fafc", fontSize: 11, textTransform: "uppercase", letterSpacing: .6, color: "#94a3b8", fontWeight: 700 };
 const thumb: React.CSSProperties = { width: 40, height: 40, borderRadius: 10, objectFit: "cover", background: "#f1f5f9", flexShrink: 0 };
 const badgeGreen: React.CSSProperties = { background: "#dcfce7", color: "#15803d", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 700, justifySelf: "start" };

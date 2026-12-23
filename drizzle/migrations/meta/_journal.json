@@ -15,6 +15,13 @@
       "when": 1798026873755,
       "tag": "0001_add_directory_card_theme_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798027170091,
+      "tag": "0002_limit_public_site_settings_access",
+      "breakpoints": true
     }
   ]
 }

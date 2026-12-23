@@ -19,6 +19,10 @@ export type App = {
   approvedFreeToPlay?: boolean;
 };
 
+export type PublicGame = Pick<App, "name" | "img" | "url" | "tag" | "category" | "genre" | "desc" | "section"> & {
+  approvedFreeToPlay: true;
+};
+
 export type Top3Item = {
   rank: number;
   cls: string;
@@ -215,6 +219,7 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
     if ("genre" in ov) merged.genre = ov.genre as Genre | undefined;
     if (typeof ov.desc === "string") merged.desc = ov.desc;
     if ("section" in ov) merged.section = ov.section as Section | undefined;
+    if (typeof ov.approvedFreeToPlay === "boolean") merged.approvedFreeToPlay = ov.approvedFreeToPlay;
     return merged;
   });
 }
