@@ -1986,3 +1986,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .promo-new-badge { padding: 1.2cqw 4cqw; font-size: 3cqw; }
 .promo-site { font-size: 3.2cqw; }
 .promo-cta { min-height: 0; height: 11cqw; flex: none; margin-top: 0; font-size: 4.2cqw; }
+
+/* ===== Stickers on app icons (NEW, HOT, TOP, VIP, BONUS, SAFE) ===== */
+.app-card > a.app-card-logo, .reco-logo, .detail-logo-wrap { position: relative; }
+.app-sticker { position: absolute; top: -7px; left: -9px; z-index: 2; padding: 3px 8px; border-radius: 8px 8px 8px 2px; border: 1.5px solid #fff; background: linear-gradient(135deg, #ff4d4d, #c81e1e); color: #fff; font-family: inherit; font-size: 10px; font-weight: 900; line-height: 1.1; letter-spacing: .06em; white-space: nowrap; transform: rotate(-12deg); box-shadow: 0 4px 10px rgba(0, 0, 0, .45); text-shadow: 0 1px 0 rgba(0, 0, 0, .35); pointer-events: none; }
+.app-sticker.app-sticker-new { background: linear-gradient(135deg, #22c55e, #0f9d58); }
+.app-sticker.app-sticker-hot { background: linear-gradient(135deg, #ff7a18, #e11d48); }
+.app-sticker.app-sticker-top { background: linear-gradient(135deg, #ffd21f, #f59e0b); color: #2a1600; text-shadow: none; }
+.app-sticker.app-sticker-vip { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+.app-sticker.app-sticker-hb { background: linear-gradient(135deg, #38bdf8, #2563eb); }
+.app-sticker.app-sticker-verified { background: linear-gradient(135deg, #14b8a6, #0f766e); }
+.reco-logo .app-sticker { top: -2px; left: -6px; }
+.detail-logo-wrap > .app-sticker { top: -8px; right: auto; left: -10px; padding: 4px 9px; border: 1.5px solid #fff; border-radius: 8px 8px 8px 2px; font-size: 11px; }
+@media (max-width: 640px) {
+  .app-sticker { top: -6px; left: -7px; padding: 2px 6px; font-size: 8.5px; border-width: 1px; }
+}

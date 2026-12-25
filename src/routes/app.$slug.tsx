@@ -1,3 +1,4 @@
+import { AppSticker } from "@/components/AppSticker";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -141,6 +142,7 @@ function AppDetail() {
           <div className="detail-logo-wrap">
             <img src={app.img} alt={`${app.name} logo`} onError={(event) => { event.currentTarget.src = "/logo.jpg"; }} />
             <span>APP</span>
+            <AppSticker tag={app.tag} />
           </div>
           <div className="detail-heading">
             <h1>{app.name}</h1>

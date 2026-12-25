@@ -480,15 +480,15 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <option>Rummy</option><option>Slots</option><option>Arcade</option><option>VIP Club</option>
                 </select>
               </label>
-              <label style={lbl}>Badge
+              <label style={lbl}>Sticker on app icon
                 <select style={input} value={edit.draft.tag ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, tag: (e.target.value || undefined) as Tag | undefined } })}>
-                  <option value="">None</option>
+                  <option value="">No sticker</option>
                   <option value="new">NEW</option>
                   <option value="top">TOP</option>
                   <option value="vip">VIP</option>
                   <option value="hot">HOT</option>
-                  <option value="hb">HIGH BONUS</option>
-                  <option value="verified">VERIFIED</option>
+                  <option value="hb">BONUS</option>
+                  <option value="verified">✓ SAFE</option>
                 </select>
               </label>
             </div>

@@ -2,6 +2,9 @@ export const TELEGRAM = "https://t.me/+Dthb4oLJ0dgxM2U1";
 export const WHATSAPP = "https://whatsapp.com/channel/0029Vb6umiEDTkK2Ykp5LU1c";
 
 export type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
+
+/** Text printed on the sticker that sits on an app's icon. */
+export const TAG_LABELS: Record<Tag, string> = { new: "NEW", hot: "HOT", top: "TOP", vip: "VIP", hb: "BONUS", verified: "✓ SAFE" };
 export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club";
 export type Section = "upcoming" | "others";
 export type AppStatus = "upcoming" | "new" | "latest" | "published";

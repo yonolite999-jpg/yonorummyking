@@ -1,3 +1,4 @@
+import { AppSticker } from "@/components/AppSticker";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
@@ -179,6 +180,7 @@ function Index() {
                       loading="lazy"
                       onError={(e) => ((e.currentTarget as HTMLImageElement).src = "/logo.jpg")}
                     />
+                    <AppSticker tag={app.tag} />
                   </Link>
                   <div className="card-info">
                     <h5>

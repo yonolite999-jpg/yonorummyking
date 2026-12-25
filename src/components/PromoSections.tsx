@@ -10,6 +10,7 @@ import {
   splitCountdown,
   type PopupCandidate,
 } from "@/lib/promo";
+import { AppSticker } from "@/components/AppSticker";
 import launchFrame from "@/assets/launch-frame.webp.asset.json";
 
 /** Current time, ticking every second. Null until the page is running in the browser. */
@@ -97,7 +98,7 @@ export function RecommendedSection({ apps, now }: { apps: App[]; now: number | n
               <article className="reco-card" role="listitem" key={app.name}>
                 {upcoming && <span className="reco-badge reco-badge-upcoming">UPCOMING</span>}
                 {(status === "new" || status === "latest") && <span className="reco-badge reco-badge-new">{status === "latest" ? "LATEST" : "NEW"}</span>}
-                <div className="reco-logo"><img src={app.img} alt={`${app.name} logo`} width="110" height="110" loading="lazy" onError={logoFallback} /></div>
+                <div className="reco-logo"><img src={app.img} alt={`${app.name} logo`} width="110" height="110" loading="lazy" onError={logoFallback} /><AppSticker tag={app.tag} /></div>
                 <h3>{app.name}</h3>
                 {app.bonusHigh > 0 && <p className="reco-bonus"><span aria-hidden="true">🎁</span> {app.bonusLow}–{app.bonusHigh}</p>}
                 {app.desc && <p className="reco-desc">{app.desc}</p>}
