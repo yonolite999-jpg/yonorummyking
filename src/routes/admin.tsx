@@ -587,11 +587,11 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
               </div>
 
               <label style={lbl}>Popup title
-                <input style={input} maxLength={120} placeholder="COMING SOON" value={edit.draft.popupTitle ?? ""}
+                <input style={input} maxLength={120} placeholder="WE'RE LAUNCHING SOON!" value={edit.draft.popupTitle ?? ""}
                   onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popupTitle: e.target.value } })} />
               </label>
               <label style={lbl}>Popup description
-                <textarea style={{ ...input, minHeight: 64, resize: "vertical" }} maxLength={600} placeholder="Get ready — we're launching soon!"
+                <textarea style={{ ...input, minHeight: 64, resize: "vertical" }} maxLength={600} placeholder="Get Ready to Play & Win"
                   value={edit.draft.popupDesc ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popupDesc: e.target.value } })} />
               </label>
 

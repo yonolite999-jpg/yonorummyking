@@ -10,6 +10,7 @@ import {
   splitCountdown,
   type PopupCandidate,
 } from "@/lib/promo";
+import launchFrame from "@/assets/launch-frame.webp.asset.json";
 
 /** Current time, ticking every second. Null until the page is running in the browser. */
 export function useNow(): number | null {
@@ -180,7 +181,9 @@ export function PromoPopup({ apps, now }: { apps: App[]; now: number | null }) {
   const { app, kind } = active;
   const time = launchTime(app);
   const date = formatLaunchDate(app);
-  const telegram = app.telegramUrl ? normalizeWebUrl(app.telegramUrl) : undefined;
+  const ownTelegram = app.telegramUrl ? normalizeWebUrl(app.telegramUrl) : undefined;
+  // The Coming Soon banner always invites visitors to Telegram: the app's own channel, or the site's.
+  const telegram = ownTelegram ?? TELEGRAM;
   const site = app.url && app.url !== TELEGRAM ? normalizeWebUrl(app.url) : undefined;
   let siteHost: string | null = null;
   if (site) { try { siteHost = new URL(site).hostname.replace(/^www\./, ""); } catch {} }
@@ -188,10 +191,8 @@ export function PromoPopup({ apps, now }: { apps: App[]; now: number | null }) {
   return (
     <div className={`promo-overlay${closing ? " is-closing" : ""}`} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div className={`promo-popup promo-popup-${kind}`} role="dialog" aria-modal="true" aria-labelledby="promo-popup-name">
+        <img className={`promo-frame${app.popupBg ? " promo-frame-custom" : ""}`} src={app.popupBg || launchFrame.url} alt="" width="1056" height="1504" decoding="async" />
         <button type="button" className="promo-close" aria-label="Close" onClick={close} ref={closeRef}>✕</button>
-        <span className="promo-gem promo-gem-top" aria-hidden="true" />
-        <span className="promo-gem promo-gem-bottom" aria-hidden="true" />
-        {app.popupBg && <div className="promo-art" style={{ backgroundImage: `url(${JSON.stringify(app.popupBg)})` }} aria-hidden="true" />}
         <div className="promo-body">
           {kind === "launch" && <span className="promo-new-badge">NEW LAUNCH</span>}
           <div className="promo-logo"><img src={app.img} alt={`${app.name} logo`} width="112" height="112" onError={logoFallback} /></div>
@@ -199,19 +200,17 @@ export function PromoPopup({ apps, now }: { apps: App[]; now: number | null }) {
 
           {kind === "upcoming" ? (
             <>
-              <p className="promo-title">{app.popupTitle?.trim() || "COMING SOON"}</p>
-              <p className="promo-desc">{app.popupDesc?.trim() || "Get ready — we're launching soon!"}</p>
+              <p className="promo-title">{app.popupTitle?.trim() || "WE'RE LAUNCHING SOON!"}</p>
+              <p className="promo-desc">{app.popupDesc?.trim() || "Get Ready to Play & Win"}</p>
               {time !== null && app.countdown !== false && <Countdown target={time} now={now} variant="popup" />}
-              {date && <p className="promo-date">Launch: {date}</p>}
-              <p className="promo-note"><span aria-hidden="true">⬇</span> Download opens after countdown</p>
-              {telegram && (
-                <>
-                  <div className="promo-divider" aria-hidden="true"><span /></div>
-                  <p className="promo-join">JOIN BEFORE LAUNCH</p>
-                  <p className="promo-join-sub">Follow our Telegram for launch updates</p>
-                  <a className="promo-tg" href={telegram} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">➤</span> JOIN TELEGRAM CHANNEL</a>
-                </>
-              )}
+              <p className="promo-note"><span className="promo-note-icon" aria-hidden="true">↓</span> Download opens after countdown</p>
+              <div className="promo-divider" aria-hidden="true"><span /></div>
+              <p className="promo-join">JOIN BEFORE LAUNCH</p>
+              <p className="promo-join-sub">Follow our Telegram for launch updates &amp; exclusive rewards</p>
+              <a className="promo-tg" href={telegram} target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 3.3 2.9 10.7c-.9.4-.9 1.2 0 1.5l4.8 1.5 1.9 5.8c.2.6.9.8 1.4.4l2.7-2.3 4.7 3.5c.6.4 1.4.1 1.6-.6l3.3-15.8c.2-1-.6-1.7-1.4-1.4ZM9.9 14.4l8-7.2-6.2 8.2-.3 3.3-1.5-4.3Z"/></svg>
+                JOIN TELEGRAM CHANNEL
+              </a>
             </>
           ) : (
             <>
@@ -220,7 +219,7 @@ export function PromoPopup({ apps, now }: { apps: App[]; now: number | null }) {
               <p className="promo-desc">{app.popupDesc?.trim() || app.desc?.trim() || `${app.name} is now live. Tap below to see the details.`}</p>
               {site && siteHost && <a className="promo-site" href={site} target="_blank" rel="noopener noreferrer">🌐 {siteHost}</a>}
               <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="promo-cta" onClick={close}>EXPLORE APP</Link>
-              {telegram && <a className="promo-tg promo-tg-sm" href={telegram} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">➤</span> Join Telegram</a>}
+              {ownTelegram && <a className="promo-tg promo-tg-sm" href={ownTelegram} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">➤</span> Join Telegram</a>}
             </>
           )}
         </div>

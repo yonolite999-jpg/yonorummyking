@@ -1953,3 +1953,36 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* Bonus shown where "Read guide" used to be */
 .app-card .app-bonus { cursor: default; gap: 4px; white-space: nowrap; font-weight: 800; }
 .app-card .app-bonus:hover { transform: none; filter: none; }
+
+/* ===== Popup banner: illustrated gold-emerald frame, sized from the banner's own width ===== */
+.promo-popup { width: min(420px, 100%, calc((100dvh - 24px) * .702)); aspect-ratio: 1056 / 1504; container-type: inline-size; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.promo-popup::before { content: none; }
+.promo-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .6)); }
+.promo-frame-custom { object-fit: cover; border-radius: 5cqw; border: 1cqw solid #e0a91b; }
+.promo-close { top: 15%; right: 1%; width: 9cqw; height: 9cqw; min-width: 34px; min-height: 34px; font-size: 4cqw; }
+.promo-body { position: absolute; left: 14%; right: 14%; top: 19%; bottom: 8%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1cqw; padding: 0; }
+.promo-popup-launch .promo-body { top: 30%; justify-content: center; gap: 2.6cqw; }
+.promo-logo { width: 16cqw; height: 16cqw; padding: .8cqw; border-radius: 4.4cqw; flex: none; }
+.promo-logo img { border-radius: 3.6cqw; }
+.promo-name { margin-top: -1cqw; font-size: 5.6cqw; line-height: 1.05; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.promo-title { width: 112%; font-size: 5.7cqw; line-height: 1.05; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; background: linear-gradient(180deg, #fff6c8 0%, #ffd23a 42%, #f08a00 100%); background-clip: text; color: transparent; filter: drop-shadow(0 .6cqw 0 #7a3a00) drop-shadow(0 0 2.4cqw rgba(255, 190, 40, .45)); }
+.promo-title-sm { font-size: 5cqw; }
+.promo-desc { max-width: none; font-size: 4.7cqw; font-weight: 800; line-height: 1.15; color: #8fe02a; text-shadow: 0 .3cqw .6cqw rgba(0, 0, 0, .5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.promo-popup-launch .promo-desc { font-size: 3.7cqw; font-weight: 500; -webkit-line-clamp: 4; }
+.promo-count-popup { width: 94%; gap: 5.2cqw; margin-top: 0; }
+.promo-count-popup .promo-count-cell { gap: 1.4cqw; }
+.promo-count-popup .promo-count-cell strong { height: auto; aspect-ratio: 1; border-radius: 2cqw; border: .5cqw solid #e2ab23; background: radial-gradient(circle at 50% 35%, #0e6a4a, #06382a 75%); font-size: 7.4cqw; font-weight: 800; box-shadow: inset 0 0 2.6cqw rgba(0, 0, 0, .55), 0 0 2cqw rgba(245, 197, 66, .3); }
+.promo-count-popup .promo-count-cell span { font-size: 2.35cqw; letter-spacing: .04em; color: #c3ccc7; }
+.promo-note { width: 100%; display: flex; align-items: center; justify-content: center; gap: 1.2cqw; font-size: 2.5cqw; letter-spacing: .03em; color: #b9c4be; white-space: nowrap; }
+.promo-note::before, .promo-note::after { content: ""; flex: 1; height: 1px; background: rgba(185, 196, 190, .45); }
+.promo-note-icon { display: inline-grid; place-items: center; width: 3.4cqw; height: 3.4cqw; border: 1px solid currentColor; border-radius: 50%; font-size: 2.3cqw; line-height: 1; }
+.promo-divider { margin: .6cqw 0; height: .4cqw; background: linear-gradient(90deg, transparent, #f1b631 20%, #f1b631 80%, transparent); }
+.promo-divider span { width: 3.2cqw; height: 3.2cqw; margin: -1.6cqw 0 0 -1.6cqw; border: .4cqw solid #ffd766; box-shadow: 0 0 1.6cqw rgba(120, 190, 255, .8); }
+.promo-join { font-size: 5cqw; line-height: 1.1; letter-spacing: .1em; background: linear-gradient(180deg, #ffe680, #f0a418); background-clip: text; color: transparent; filter: drop-shadow(0 .4cqw 0 rgba(70, 35, 0, .8)); }
+.promo-join-sub { max-width: 26ch; font-size: 3.7cqw; line-height: 1.3; color: #f5f9f6; }
+.promo-tg { min-height: 0; height: 10cqw; flex: none; gap: 2cqw; padding: 0 2cqw; margin-top: 0; border-width: .5cqw; border-color: #f5c542; font-size: 4cqw; white-space: nowrap; }
+.promo-tg svg { width: 4.6cqw; height: 4.6cqw; flex: none; }
+.promo-tg-sm { height: 8cqw; font-size: 3.2cqw; }
+.promo-new-badge { padding: 1.2cqw 4cqw; font-size: 3cqw; }
+.promo-site { font-size: 3.2cqw; }
+.promo-cta { min-height: 0; height: 11cqw; flex: none; margin-top: 0; font-size: 4.2cqw; }
