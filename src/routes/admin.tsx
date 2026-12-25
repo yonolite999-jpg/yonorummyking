@@ -26,10 +26,10 @@ import { effectiveStatus } from "@/lib/promo";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
-    { title: "Admin — Yono Games Empire" },
-    { name: "description", content: "Manage Yono Games Empire app listings and download links." },
-    { property: "og:title", content: "Admin — Yono Games Empire" },
-    { property: "og:description", content: "Manage Yono Games Empire app listings and download links." },
+    { title: "Admin — Yonogameslite" },
+    { name: "description", content: "Manage Yonogameslite app listings and download links." },
+    { property: "og:title", content: "Admin — Yonogameslite" },
+    { property: "og:description", content: "Manage Yonogameslite app listings and download links." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },

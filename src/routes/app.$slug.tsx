@@ -22,10 +22,10 @@ export const Route = createFileRoute("/app/$slug")({
   component: AppDetail,
   head: ({ params }) => {
     const app = findAppBySlug(DEFAULT_APPS, params.slug);
-    const title = app ? `${app.name} — Download & Bonus | YONO GAMES EMPIRE` : "App — YONO GAMES EMPIRE";
+    const title = app ? `${app.name} — Download & Bonus | YONOGAMESLITE` : "App — YONOGAMESLITE";
     const desc = app
       ? `Download ${app.name}. Explore its games, ₹${app.bonusLow}–₹${app.bonusHigh} welcome bonus and ₹${app.min} minimum withdrawal.`
-      : "Explore app details and direct downloads on YONO GAMES EMPIRE.";
+      : "Explore app details and direct downloads on YONOGAMESLITE.";
     return {
       meta: [
         { title },

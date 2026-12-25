@@ -20,9 +20,9 @@ import { PromoPopup, RecommendedSection, useNow } from "@/components/PromoSectio
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "YONO Games Empire — Rummy, Slots & Arcade Apps" },
+      { title: "Yonogameslite — Rummy, Slots & Arcade Apps" },
       { name: "description", content: "Browse YONO rummy, slots and arcade apps with bonuses and direct download links." },
-      { property: "og:title", content: "YONO Games Empire — Rummy, Slots & Arcade Apps" },
+      { property: "og:title", content: "Yonogameslite — Rummy, Slots & Arcade Apps" },
       { property: "og:description", content: "Browse YONO rummy, slots and arcade apps with bonuses and direct download links." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -95,9 +95,9 @@ function Index() {
       <header className="header">
         <div className="container header-inner">
           <a href="#" className="brand">
-            <img src="/logo.jpg" alt="Yono Games Empire" className="brand-logo" />
+            <img src="/logo.jpg" alt="Yonogameslite" className="brand-logo" />
             <div className="brand-text">
-              <h1>YONO GAMES <span>EMPIRE</span></h1>
+              <h1>YONOGAMES<span>LITE</span></h1>
             </div>
           </a>
           <nav className={`nav-menu${menuOpen ? " open" : ""}`}>
@@ -131,7 +131,7 @@ function Index() {
             </div>
           </div>
           <div className="hero-visual">
-            <div className="hero-logo-ring"><img src="/logo.jpg" alt="Yono Games Empire Logo" /></div>
+            <div className="hero-logo-ring"><img src="/logo.jpg" alt="Yonogameslite Logo" /></div>
             {liveApps.slice(0, 4).map((app, i) => (
               <Link
                 key={app.name}
@@ -217,7 +217,7 @@ function Index() {
         <div className="container">
           <div className="community-inner">
             <div className="community-text">
-              <h3>Join Our <span className="gold-text">YONO GAMES EMPIRE</span> Community</h3>
+              <h3>Join Our <span className="gold-text">YONOGAMESLITE</span> Community</h3>
               <p>Get instant notifications for new apps, exclusive promo codes, high bonus alerts and daily withdrawal tips.</p>
             </div>
             <div className="community-buttons">
@@ -234,8 +234,8 @@ function Index() {
 
       <section className="section seo-section" id="about">
         <div className="container">
-          <h2 className="seo-title">YONO GAMES EMPIRE — Download All Yono Apps ₹55 to ₹500 Bonus & New Yono Rummy</h2>
-          <p className="seo-lead">YONO GAMES EMPIRE is a premium platform where you can find the latest real money gaming apps in one place. Users can download apps offering signup bonuses from ₹55 to ₹500 and start playing instantly.</p>
+          <h2 className="seo-title">YONOGAMESLITE — Download All Yono Apps ₹55 to ₹500 Bonus & New Yono Rummy</h2>
+          <p className="seo-lead">YONOGAMESLITE is a premium platform where you can find the latest real money gaming apps in one place. Users can download apps offering signup bonuses from ₹55 to ₹500 and start playing instantly.</p>
           <div className="seo-cards">
             <div className="seo-card"><h4>Yono Rummy APK</h4><p>Yono Rummy is India's most popular Rummy APK. Download and get a bonus every day — new players enjoy a special ₹68 sign-up bonus. Smooth gameplay, fast withdrawals, and 24/7 support make Yono Rummy the No.1 choice for rummy lovers across India.</p></div>
             <div className="seo-card"><h4>Yono VIP APK</h4><p>Yono VIP is the best earning APK — enjoy bonuses available 24/7. Play Slots, Poker, Rummy, and Skill Games exclusively on Yono VIP. Premium gaming with higher rewards and lightning-fast payouts.</p></div>
@@ -244,7 +244,7 @@ function Index() {
           </div>
           <div className="notice">
             <h4>⚠ Important Notice</h4>
-            <p><strong>YONO GAMES EMPIRE</strong> does not run or operate the apps listed here. Rummy apps can be addictive and financially risky. Only for <strong>18+</strong>. Please read our Disclaimer page and the specific disclaimer for each app.</p>
+            <p><strong>YONOGAMESLITE</strong> does not run or operate the apps listed here. Rummy apps can be addictive and financially risky. Only for <strong>18+</strong>. Please read our Disclaimer page and the specific disclaimer for each app.</p>
             <p><strong>Alert:</strong> Rummy is banned in Andhra Pradesh, Sikkim, Nagaland, Assam, Arunachal Pradesh, Tamil Nadu, Odisha, and Telangana.</p>
           </div>
         </div>
@@ -254,8 +254,8 @@ function Index() {
         <div className="container footer-inner">
           <div className="footer-col">
             <div className="footer-brand">
-              <img src="/logo.jpg" alt="Yono Games Empire" />
-              <div><h4>YONO GAMES EMPIRE</h4><p>Premium Yono Apps Directory</p></div>
+              <img src="/logo.jpg" alt="Yonogameslite" />
+              <div><h4>YONOGAMESLITE</h4><p>Premium Yono Apps Directory</p></div>
             </div>
             <p className="footer-desc">Your one-stop destination for all trusted Yono real money apps — Rummy, Slots, Bingo, Spin, Arcade with instant sign-up bonuses.</p>
           </div>
@@ -278,7 +278,7 @@ function Index() {
         </div>
         <div className="footer-bottom">
           <div className="container">
-            <p>© 2026 <strong>YONO GAMES EMPIRE</strong>. All rights reserved. Play Responsibly · 18+ Only</p>
+            <p>© 2026 <strong>YONOGAMESLITE</strong>. All rights reserved. Play Responsibly · 18+ Only</p>
           </div>
         </div>
       </footer>
