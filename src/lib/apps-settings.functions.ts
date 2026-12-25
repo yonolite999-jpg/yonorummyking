@@ -36,22 +36,27 @@ const settingsSchema = z.object({
   appOrder: z.array(z.string()),
 });
 
+const cardThemeSchema = z.enum(["photo", "classic"]);
+export type CardTheme = z.infer<typeof cardThemeSchema>;
+
 export type CloudAppSettings = z.infer<typeof settingsSchema>;
 
 export const getAppSettings = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("site_settings")
-    .select("app_overrides, added_apps, app_order")
+    .select("app_overrides, added_apps, app_order, card_theme")
     .eq("id", "apps")
     .single();
 
   if (error) throw new Error(`Could not load app settings: ${error.message}`);
-  return settingsSchema.parse({
+  const settings = settingsSchema.parse({
     appOverrides: data.app_overrides,
     addedApps: data.added_apps,
     appOrder: data.app_order,
   });
+  const cardTheme: CardTheme = data.card_theme === "classic" ? "classic" : "photo";
+  return { ...settings, cardTheme };
 });
 
 export const saveAppSettings = createServerFn({ method: "POST" })
@@ -67,5 +72,19 @@ export const saveAppSettings = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error(`Could not save app settings: ${error.message}`);
+    return { success: true };
+  });
+
+/** Site-wide card design, chosen by the owner in the admin panel. */
+export const saveCardTheme = createServerFn({ method: "POST" })
+  .validator((input) => z.object({ password: z.string(), cardTheme: cardThemeSchema }).parse(input))
+  .handler(async ({ data }) => {
+    if (data.password !== "yono-admin") throw new Error("Admin access denied");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .update({ card_theme: data.cardTheme, updated_at: new Date().toISOString() })
+      .eq("id", "apps");
+    if (error) throw new Error(`Could not save the theme: ${error.message}`);
     return { success: true };
   });

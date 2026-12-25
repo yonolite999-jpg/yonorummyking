@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { getAppSettings, saveAppSettings } from "@/lib/apps-settings.functions";
+import { getAppSettings, saveAppSettings, saveCardTheme, type CardTheme } from "@/lib/apps-settings.functions";
 import {
   DEFAULT_APPS,
   TELEGRAM,
@@ -125,6 +125,9 @@ type EditState = { origName: string | null; addedIndex: number | null; draft: Ap
 function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const getCloudSettings = useServerFn(getAppSettings);
   const saveCloudSettings = useServerFn(saveAppSettings);
+  const saveTheme = useServerFn(saveCardTheme);
+  const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
+  const [themeBusy, setThemeBusy] = useState(false);
   const [appOv, setAppOv] = useState<Overrides>({});
   const [q, setQ] = useState("");
   const [saved, setSaved] = useState(false);
@@ -142,6 +145,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       setAppOv(settings.appOverrides);
       setAdded(settings.addedApps);
       setOrder(settings.appOrder);
+      setCardTheme(settings.cardTheme);
       saveOverrides(OVERRIDES_KEY, settings.appOverrides);
       saveAddedApps(settings.addedApps);
       saveOrder(settings.appOrder);
@@ -168,6 +172,22 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     } catch (error) {
       setSaveErr(error instanceof Error ? error.message : "Save failed. Please try again.");
       return false;
+    }
+  };
+
+  const chooseTheme = async (next: CardTheme) => {
+    if (next === cardTheme || themeBusy) return;
+    setThemeBusy(true);
+    setSaveErr("");
+    try {
+      await saveTheme({ data: { password: ADMIN_PASSWORD, cardTheme: next } });
+      setCardTheme(next);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1400);
+    } catch (error) {
+      setSaveErr(error instanceof Error ? error.message : "Could not save the theme. Please try again.");
+    } finally {
+      setThemeBusy(false);
     }
   };
 
@@ -359,6 +379,17 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
           <div style={{ display: "flex", gap: 8 }}>
             <input style={{ ...input, minWidth: 200 }} placeholder="Search apps…" value={q} onChange={(e) => setQ(e.target.value)} />
             <button style={btnPrimary} onClick={openNew}>+ Add New App</button>
+          </div>
+        </div>
+
+        <div style={themeCard} role="group" aria-label="Website theme">
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Website theme</div>
+            <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>One click changes how app boxes look for every visitor.</div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" aria-pressed={cardTheme === "photo"} disabled={themeBusy} style={cardTheme === "photo" ? themeBtnOn : themeBtnOff} onClick={() => void chooseTheme("photo")}>New Theme</button>
+            <button type="button" aria-pressed={cardTheme === "classic"} disabled={themeBusy} style={cardTheme === "classic" ? themeBtnOn : themeBtnOff} onClick={() => void chooseTheme("classic")}>Classic Theme</button>
           </div>
         </div>
 
@@ -612,6 +643,9 @@ const badgeRed: React.CSSProperties = { background: "#fee2e2", color: "#b91c1c",
 const promoBox: React.CSSProperties = { border: "1px solid #fde68a", background: "#fffdf5", borderRadius: 14, padding: 14, display: "grid", gap: 12, minWidth: 0, margin: 0 };
 const promoLegend: React.CSSProperties = { padding: "0 8px", fontSize: 13, fontWeight: 800, color: "#b45309" };
 const checkRowPlain: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, fontWeight: 500, color: "#334155" };
+const themeCard: React.CSSProperties = { marginTop: 16, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e4e8f0", borderRadius: 14, padding: "14px 16px" };
+const themeBtnOff: React.CSSProperties = { padding: "10px 18px", borderRadius: 10, border: "1px solid #d7dde8", background: "#fff", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontSize: 14 };
+const themeBtnOn: React.CSSProperties = { ...themeBtnOff, border: "1px solid transparent", background: "linear-gradient(90deg,#2f7dff 0%,#8b5cf6 100%)", color: "#fff" };
 const badgeAmber: React.CSSProperties = { background: "#fef3c7", color: "#b45309", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
 const savedBar: React.CSSProperties = { marginTop: 14, padding: "10px 14px", background: "#dcfce7", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: 10, fontSize: 14 };
 const errorBar: React.CSSProperties = { marginTop: 10, padding: "10px 14px", background: "#fee2e2", color: "#b91c1c", border: "1px solid #fecaca", borderRadius: 10, fontSize: 13 };

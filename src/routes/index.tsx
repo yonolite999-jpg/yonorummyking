@@ -33,11 +33,12 @@ export const Route = createFileRoute("/")({
 
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
 type CardTheme = "classic" | "photo";
+const CARD_THEME_KEY = "yge_site_card_theme";
 
 function Index() {
   const getCloudSettings = useServerFn(getAppSettings);
   const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
-  const cardTheme: CardTheme = "photo";
+  const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [allApps, setApps] = useState(DEFAULT_APPS);
@@ -61,7 +62,13 @@ function Index() {
       setApps(ordered);
     };
     refresh();
+    try {
+      const cached = window.localStorage.getItem(CARD_THEME_KEY);
+      if (cached === "classic" || cached === "photo") setCardTheme(cached);
+    } catch {}
     void getCloudSettings().then((settings) => {
+      setCardTheme(settings.cardTheme);
+      try { window.localStorage.setItem(CARD_THEME_KEY, settings.cardTheme); } catch {}
       setApps(applyOrder(applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides), settings.appOrder));
     }).catch(() => {});
     window.addEventListener("storage", refresh);
