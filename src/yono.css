@@ -1932,3 +1932,20 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .reco-launch small { display: none; }
 .reco-card h3 { min-height: 2.4em; display: grid; align-items: center; }
+
+/* "Recommended by our experts" in the site's dark colours */
+.reco-section { background: transparent; color: #f5f7ff; }
+.reco-title { color: #fff; }
+.reco-star { background: linear-gradient(135deg, #2f7dff, #8b5cf6); box-shadow: 0 8px 18px rgba(99, 102, 241, .45); }
+.reco-card { background: linear-gradient(180deg, #0b0d0f 0%, #141618 100%); border: 1px solid rgba(139, 92, 246, .35); box-shadow: 0 14px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05); }
+.reco-card:hover { box-shadow: 0 20px 38px rgba(0, 0, 0, .55), 0 0 22px rgba(99, 102, 241, .28); }
+.reco-logo { background: linear-gradient(135deg, #2f7dff, #8b5cf6); box-shadow: 0 10px 22px rgba(0, 0, 0, .5); }
+.reco-card h3 { color: #fff; }
+.reco-bonus { color: #ffc23d; }
+.reco-desc, .reco-date { color: #a7b0c8; }
+.reco-cta { background: linear-gradient(90deg, #ffd91a 0%, #ffad00 50%, #ff6200 100%); border: none; color: #1a1200; box-shadow: 0 10px 20px rgba(255, 110, 0, .3); }
+.reco-launch { background: rgba(47, 125, 255, .1); border: 1px solid rgba(139, 92, 246, .55); }
+.reco-launch-label { color: #ffc23d; }
+.promo-count-light .promo-count-cell strong { background: linear-gradient(180deg, #1b2440, #0d1326); color: #fff; border: 1px solid rgba(139, 92, 246, .6); box-shadow: none; }
+.promo-count-light .promo-count-cell span { color: #a7b0c8; }
+.reco-section .promo-arrow { background: #141a2e; color: #fff; border-color: rgba(139, 92, 246, .6); }

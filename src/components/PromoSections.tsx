@@ -55,8 +55,12 @@ function logoFallback(event: React.SyntheticEvent<HTMLImageElement>) {
   event.currentTarget.src = "/logo.jpg";
 }
 
-function Carousel({ label, className, children }: { label: string; className: string; children: React.ReactNode }) {
+function Carousel({ label, className, resetKey, children }: { label: string; className: string; resetKey: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // When the first card changes (settings loaded, an app launched), start again from the first card.
+  useEffect(() => {
+    if (ref.current) ref.current.scrollLeft = 0;
+  }, [resetKey]);
   const scroll = (direction: 1 | -1) => {
     const el = ref.current;
     if (el) el.scrollBy({ left: direction * Math.max(240, el.clientWidth * 0.8), behavior: "smooth" });
@@ -73,15 +77,16 @@ function Carousel({ label, className, children }: { label: string; className: st
 }
 
 export function RecommendedSection({ apps, now }: { apps: App[]; now: number | null }) {
-  // Apps the admin marked as recommended come first, then every other visible app.
-  const list = [...apps.filter(isRecommended), ...apps.filter((app) => !isRecommended(app))];
-  if (!list.length) return null;
   const at = now ?? 0;
+  // Upcoming apps come first, then apps the admin marked as recommended, then every other visible app.
+  const rank = (app: App) => (effectiveStatus(app, at) === "upcoming" ? 0 : isRecommended(app) ? 1 : 2);
+  const list = apps.map((app, index) => ({ app, index })).sort((a, b) => rank(a.app) - rank(b.app) || a.index - b.index).map((item) => item.app);
+  if (!list.length) return null;
   return (
     <section className="reco-section" id="recommended" aria-labelledby="reco-title">
       <div className="container">
         <h2 className="reco-title" id="reco-title"><span className="reco-star" aria-hidden="true">⭐</span> Recommended by our experts</h2>
-        <Carousel label="Recommended apps" className="reco-track">
+        <Carousel label="Recommended apps" className="reco-track" resetKey={list[0]?.name ?? ""}>
           {list.map((app) => {
             const status = effectiveStatus(app, at);
             const time = launchTime(app);
