@@ -1949,3 +1949,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .promo-count-light .promo-count-cell strong { background: linear-gradient(180deg, #1b2440, #0d1326); color: #fff; border: 1px solid rgba(139, 92, 246, .6); box-shadow: none; }
 .promo-count-light .promo-count-cell span { color: #a7b0c8; }
 .reco-section .promo-arrow { background: #141a2e; color: #fff; border-color: rgba(139, 92, 246, .6); }
+
+/* Bonus shown where "Read guide" used to be */
+.app-card .app-bonus { cursor: default; gap: 4px; white-space: nowrap; font-weight: 800; }
+.app-card .app-bonus:hover { transform: none; filter: none; }

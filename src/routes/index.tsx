@@ -185,9 +185,9 @@ function Index() {
                       <span className="meta-text">₹{app.bonusLow}–₹{app.bonusHigh} · Min ₹{app.min}</span>
                     </div>
                   </div>
-                  <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="app-guide-btn">
-                    Read guide
-                  </Link>
+                  <p className="app-guide-btn app-bonus" aria-label={`Bonus ₹${app.bonusLow} to ₹${app.bonusHigh}`}>
+                    <span aria-hidden="true">🎁</span> ₹{app.bonusLow}–₹{app.bonusHigh}
+                  </p>
                   <div className="card-actions">
                     <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download app-download-btn">
                       {isUpcoming(app.name) ? "Coming soon" : <><span aria-hidden="true">⬇</span> Download</>}
