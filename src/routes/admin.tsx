@@ -217,7 +217,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const openNew = () => { setModalErr(""); setEdit({ origName: null, addedIndex: null, draft: { ...EMPTY_APP } }); };
   const openEdit = (app: App) => {
     setModalErr("");
-    setEdit({ origName: getOverrideKey(app), addedIndex: addedIndexOf(app), draft: { ...app, url: app.url === TELEGRAM ? "" : app.url ?? "" } });
+    setEdit({ origName: getOverrideKey(app), addedIndex: addedIndexOf(app), draft: { ...app, approvedFreeToPlay: app.approvedFreeToPlay === true && Boolean(app.freeToPlayConfirmedAt), url: app.url === TELEGRAM ? "" : app.url ?? "" } });
   };
 
   const uploadModalImage = async (file?: File) => {
@@ -252,6 +252,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       desc: d.desc?.trim() || undefined,
       section: d.section,
       approvedFreeToPlay: d.approvedFreeToPlay === true,
+      freeToPlayConfirmedAt: d.approvedFreeToPlay === true ? new Date().toISOString() : undefined,
     };
 
     if (edit.origName === null) {
@@ -312,7 +313,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       <div style={{ maxWidth: 1180, margin: "0 auto", padding: "20px 16px 60px" }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>Apps ({combined.length})</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>Games ({combined.length})</h1>
             <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Manage game details and approve only eligible free-to-play listings.</p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -326,7 +327,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
         <section style={{ ...tableCard, padding: 18 }} aria-labelledby="layout-setting-title">
           <div style={{ marginBottom: 12 }}>
-            <h2 id="layout-setting-title" style={{ margin: 0, color: "#0f172a", fontSize: 17, fontWeight: 800 }}>Public game-card layout</h2>
+          <h2 id="layout-setting-title" style={{ margin: 0, color: "#0f172a", fontSize: 17, fontWeight: 800 }}>Public game-card layout</h2>
             <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Choose the layout every visitor sees. You can switch it with one click.</p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>

@@ -17,11 +17,40 @@ export type App = {
   desc?: string;
   section?: Section;
   approvedFreeToPlay?: boolean;
+  freeToPlayConfirmedAt?: string;
 };
 
 export type PublicGame = Pick<App, "name" | "img" | "url" | "tag" | "category" | "genre" | "desc" | "section"> & {
   approvedFreeToPlay: true;
 };
+
+export function toPublicGame(app: App): PublicGame | undefined {
+  if (
+    app.approvedFreeToPlay !== true ||
+    !app.freeToPlayConfirmedAt ||
+    Number.isNaN(Date.parse(app.freeToPlayConfirmedAt))
+  ) return undefined;
+  if (!app.url) return undefined;
+  try {
+    const destination = new URL(app.url);
+    const host = destination.hostname.toLowerCase();
+    if (destination.protocol !== "https:" && destination.protocol !== "http:") return undefined;
+    if (host === "t.me" || host.endsWith(".t.me") || host === "telegram.me" || host.endsWith(".telegram.me") || host === "whatsapp.com" || host.endsWith(".whatsapp.com")) return undefined;
+  } catch {
+    return undefined;
+  }
+  return {
+    name: app.name,
+    img: app.img,
+    url: app.url,
+    ...(app.tag ? { tag: app.tag } : {}),
+    ...(app.category ? { category: app.category } : {}),
+    ...(app.genre ? { genre: app.genre } : {}),
+    ...(app.desc ? { desc: app.desc } : {}),
+    ...(app.section ? { section: app.section } : {}),
+    approvedFreeToPlay: true,
+  };
+}
 
 export type Top3Item = {
   rank: number;

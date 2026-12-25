@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { toPublicGame, type PublicGame } from "./apps-data";
 
 const appSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -14,6 +15,7 @@ const appSchema = z.object({
   desc: z.string().max(10_000).optional(),
   section: z.enum(["upcoming", "others"]).optional(),
   approvedFreeToPlay: z.boolean().optional(),
+  freeToPlayConfirmedAt: z.string().datetime().optional(),
 });
 
 const overrideSchema = appSchema.partial();
@@ -23,18 +25,28 @@ const settingsSchema = z.object({
   appOrder: z.array(z.string()),
   cardTheme: z.enum(["photo", "classic"]),
 });
+type CloudAppSettings = z.infer<typeof settingsSchema>;
 
-const publicAppSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  img: z.string().max(500_000),
-  url: z.string().max(2_000).optional(),
-  tag: z.enum(["new", "top", "vip", "hot", "hb", "verified"]).optional(),
-  category: z.literal("new").optional(),
-  genre: z.enum(["Rummy", "Slots", "Arcade", "VIP Club", "Puzzle", "Strategy", "Casual", "Board & Card", "Other"]).optional(),
-  desc: z.string().max(10_000).optional(),
-  section: z.enum(["upcoming", "others"]).optional(),
-  approvedFreeToPlay: z.literal(true),
-});
+function requireFreshGameConfirmation(settings: CloudAppSettings): CloudAppSettings {
+  const isConfirmed = (app: { approvedFreeToPlay?: boolean; freeToPlayConfirmedAt?: string }) =>
+    app.approvedFreeToPlay === true &&
+    typeof app.freeToPlayConfirmedAt === "string" &&
+    !Number.isNaN(Date.parse(app.freeToPlayConfirmedAt));
+
+  return {
+    ...settings,
+    appOverrides: Object.fromEntries(
+      Object.entries(settings.appOverrides).map(([name, app]) => [name, {
+        ...app,
+        approvedFreeToPlay: isConfirmed(app),
+      }]),
+    ),
+    addedApps: settings.addedApps.map((app) => ({
+      ...app,
+      approvedFreeToPlay: isConfirmed(app),
+    })),
+  };
+}
 
 export const getPublicDirectory = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -46,20 +58,20 @@ export const getPublicDirectory = createServerFn({ method: "GET" }).handler(asyn
 
   if (error) return { games: [], cardTheme: "photo" as const };
 
-  const settings = settingsSchema.parse({
+  const settings = requireFreshGameConfirmation(settingsSchema.parse({
     appOverrides: data.app_overrides,
     addedApps: data.added_apps,
     appOrder: data.app_order,
     cardTheme: data.card_theme,
-  });
+  }));
   const { DEFAULT_APPS, applyAppOverrides, applyOrder } = await import("./apps-data");
   const combined = applyOrder(
     applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides),
     settings.appOrder,
   );
   const approvedGames = combined
-    .filter((app) => app.approvedFreeToPlay === true)
-    .map((app) => publicAppSchema.parse({ ...app, approvedFreeToPlay: true }));
+    .map(toPublicGame)
+    .filter((game): game is PublicGame => game !== undefined);
 
   return { games: approvedGames, cardTheme: settings.cardTheme };
 });
@@ -75,12 +87,12 @@ export const getAdminAppSettings = createServerFn({ method: "GET" })
       .eq("id", "apps")
       .single();
     if (error) throw new Error("Could not load directory settings");
-    return settingsSchema.parse({
+    return requireFreshGameConfirmation(settingsSchema.parse({
       appOverrides: row.app_overrides,
       addedApps: row.added_apps,
       appOrder: row.app_order,
       cardTheme: row.card_theme,
-    });
+    }));
   });
 
 export const saveAppSettings = createServerFn({ method: "POST" })

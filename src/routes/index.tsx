@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -42,7 +43,6 @@ export const Route = createFileRoute("/")({
 
 type CatalogTab = "all" | "new" | "upcoming";
 type CardTheme = "photo" | "classic";
-const CARD_THEME_KEY = "yge_card_theme";
 const BROWSE_GENRES: Genre[] = ["Arcade", "Puzzle", "Strategy", "Casual", "Board & Card", "Other"];
 
 function Index() {
@@ -277,6 +277,7 @@ function AnimatedMetric({ value, label, detail, icon, playing }: { value: number
   const ref = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const [displayValue, setDisplayValue] = useState(0);
+  const displayValueRef = useRef(0);
 
   useEffect(() => {
     const element = ref.current;
@@ -294,16 +295,19 @@ function AnimatedMetric({ value, label, detail, icon, playing }: { value: number
   useEffect(() => {
     if (!visible) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      displayValueRef.current = value;
       setDisplayValue(value);
       return;
     }
     if (!playing) return;
-    const startValue = displayValue;
+    const startValue = displayValueRef.current;
     const startedAt = performance.now();
     let frame = 0;
     const animate = (now: number) => {
       const progress = Math.min((now - startedAt) / 720, 1);
-      setDisplayValue(Math.round(startValue + (value - startValue) * progress));
+      const currentValue = Math.round(startValue + (value - startValue) * progress);
+      displayValueRef.current = currentValue;
+      setDisplayValue(currentValue);
       if (progress < 1) frame = requestAnimationFrame(animate);
     };
     frame = requestAnimationFrame(animate);

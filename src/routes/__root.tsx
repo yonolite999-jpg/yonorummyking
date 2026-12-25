@@ -88,8 +88,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "YONO GAMES EMPIRE — Discover Free-to-Play Games" },
       { name: "twitter:description", content: "Discover age-appropriate free-to-play games in the YONO GAMES EMPIRE directory. No betting, deposits, or cash-reward listings." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png" },
+      { property: "og:image", content: "https://www.yonogamesreward.store/logo.jpg" },
+      { name: "twitter:image", content: "https://www.yonogamesreward.store/logo.jpg" },
     ],
     links: [
       {
