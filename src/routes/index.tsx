@@ -33,14 +33,11 @@ export const Route = createFileRoute("/")({
 
 const LANGS = ["🇮🇳 English", "🇮🇳 हिंदी", "🇮🇳 తెలుగు", "🇮🇳 தமிழ்", "🇮🇳 বাংলা", "🇮🇳 मराठी", "🇮🇳 ગુજરાતી", "🇮🇳 ಕನ್ನಡ"];
 type CardTheme = "classic" | "photo";
-const CARD_THEME_KEY = "yge_card_theme";
 
 function Index() {
   const getCloudSettings = useServerFn(getAppSettings);
   const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("default");
-  const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
+  const cardTheme: CardTheme = "photo";
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [allApps, setApps] = useState(DEFAULT_APPS);
@@ -75,37 +72,16 @@ function Index() {
     };
   }, [getCloudSettings]);
 
-  useEffect(() => {
-    try {
-      const savedTheme = window.localStorage.getItem(CARD_THEME_KEY);
-      if (savedTheme === "classic" || savedTheme === "photo") setCardTheme(savedTheme);
-    } catch {}
-  }, []);
-
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
   };
 
-  const toggleCardTheme = () => {
-    const nextTheme: CardTheme = cardTheme === "photo" ? "classic" : "photo";
-    setCardTheme(nextTheme);
-    try {
-      window.localStorage.setItem(CARD_THEME_KEY, nextTheme);
-    } catch {}
-    showToast(nextTheme === "classic" ? "Classic theme activated" : "New theme activated");
-  };
-
   const filtered = useMemo(() => {
     let list = tab === "upcoming" ? apps.filter((a) => isUpcoming(a.name)) : liveApps.slice();
     if (tab === "new") list = list.filter((a) => a.category === "new" || a.tag === "new" || a.status === "new" || a.status === "latest" || a.status === "upcoming");
-    const s = search.toLowerCase().trim();
-    if (s) list = list.filter((a) => a.name.toLowerCase().includes(s));
-    if (sort === "bonusHigh") list.sort((a, b) => b.bonusHigh - a.bonusHigh);
-    else if (sort === "bonusLow") list.sort((a, b) => a.bonusHigh - b.bonusHigh);
-    else if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [tab, search, sort, apps, liveApps, isUpcoming]);
+  }, [tab, apps, liveApps, isUpcoming]);
 
   return (
     <>
@@ -176,25 +152,6 @@ function Index() {
                 </button>
               ))}
             </div>
-            <div className="filter-bar">
-              <div className="search-box">
-                <input type="text" placeholder="Search apps..." value={search} onChange={(e) => setSearch(e.target.value)} />
-              </div>
-              <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="default">Sort: Default</option>
-                <option value="bonusHigh">Bonus: High</option>
-                <option value="bonusLow">Bonus: Low</option>
-                <option value="az">A - Z</option>
-              </select>
-              <button
-                type="button"
-                className="theme-switch"
-                onClick={toggleCardTheme}
-                aria-label={`Switch to ${cardTheme === "photo" ? "classic" : "new"} theme`}
-              >
-                <span aria-hidden="true">⇄</span> {cardTheme === "photo" ? "Classic Theme" : "New Theme"}
-              </button>
-            </div>
           </div>
 
           {filtered.length > 0 ? (
@@ -243,7 +200,7 @@ function Index() {
             <div className="empty-state" style={{ display: "block" }}>
               <div className="empty-emoji">🎰</div>
               <h4>{tab === "upcoming" ? "NO UPCOMING APPS RIGHT NOW!" : "No apps found"}</h4>
-              <p>{tab === "upcoming" ? "Check back soon for upcoming Yono apps." : "Try a different search or filter"}</p>
+              <p>{tab === "upcoming" ? "Check back soon for upcoming Yono apps." : "Check back soon for new apps."}</p>
             </div>
           )}
         </div>
