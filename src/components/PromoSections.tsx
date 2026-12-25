@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { normalizeWebUrl, slugify, TELEGRAM, type App } from "@/lib/apps-data";
 import {
   effectiveStatus,
-  isInUpcomingSection,
   isRecommended,
   launchTime,
   popupCandidates,
@@ -107,43 +106,6 @@ export function RecommendedSection({ apps, now }: { apps: App[]; now: number | n
                     <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="reco-cta"><span aria-hidden="true">▶</span> Play Now</Link>
                   </>
                 )}
-              </article>
-            );
-          })}
-        </Carousel>
-      </div>
-    </section>
-  );
-}
-
-export function UpcomingSection({ apps, now }: { apps: App[]; now: number | null }) {
-  const at = now ?? 0;
-  const list = apps.filter((app) => isInUpcomingSection(app, at));
-  if (!list.length) return null;
-  return (
-    <section className="upc-section" id="upcoming" aria-labelledby="upc-title">
-      <div className="container">
-        <h2 className="upc-title" id="upc-title"><span aria-hidden="true">🚀</span> Upcoming Applications</h2>
-        <Carousel label="Upcoming applications" className="upc-track">
-          {list.map((app) => {
-            const time = launchTime(app);
-            const date = formatLaunchDate(app);
-            const telegram = app.telegramUrl ? normalizeWebUrl(app.telegramUrl) : undefined;
-            return (
-              <article className="upc-card" role="listitem" key={app.name}>
-                <div className="upc-head">
-                  <img src={app.img} alt={`${app.name} logo`} width="72" height="72" loading="lazy" onError={logoFallback} />
-                  <div>
-                    <span className="upc-badge">UPCOMING</span>
-                    <h3>{app.name}</h3>
-                  </div>
-                </div>
-                {app.desc && <p className="upc-desc">{app.desc}</p>}
-                {time !== null && app.countdown !== false
-                  ? <Countdown target={time} now={now} variant="dark" />
-                  : <p className="upc-soon">Coming soon</p>}
-                {date && <p className="upc-date">Launch: {date}</p>}
-                {telegram && <a className="upc-notify" href={telegram} target="_blank" rel="noopener noreferrer">Get launch updates</a>}
               </article>
             );
           })}

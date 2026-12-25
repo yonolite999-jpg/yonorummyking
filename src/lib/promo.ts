@@ -27,10 +27,6 @@ export function isRecommended(app: App): boolean {
   return isVisible(app) && app.recommended === true;
 }
 
-export function isInUpcomingSection(app: App, now: number): boolean {
-  return isVisible(app) && app.showInUpcoming !== false && effectiveStatus(app, now) === "upcoming";
-}
-
 export type PopupKind = "upcoming" | "launch";
 export type PopupCandidate = { kind: PopupKind; app: App; key: string };
 

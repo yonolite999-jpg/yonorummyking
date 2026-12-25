@@ -1848,24 +1848,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .reco-logo { width: 128px; height: 128px; }
 }
 
-/* Upcoming applications (emerald and gold) */
-.upc-section { padding: 36px 0 18px; background: radial-gradient(120% 90% at 50% 0%, #0f5030 0%, #072a19 55%, #041a10 100%); border-top: 1px solid rgba(245, 197, 66, .3); border-bottom: 1px solid rgba(245, 197, 66, .3); }
-.upc-title { font-size: clamp(21px, 4.6vw, 32px); font-weight: 800; text-align: center; margin-bottom: 8px; background: linear-gradient(180deg, #fff7d1, #f5c542 55%, #b6820b); background-clip: text; color: transparent; }
-.upc-title span { color: initial; }
-.upc-track > .upc-card { flex: 0 0 300px; }
-.upc-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 22px; background: linear-gradient(160deg, #14603a 0%, #0b3a23 60%, #072616 100%) padding-box, linear-gradient(135deg, #fff3b0, #e0a91b 35%, #8a5a00 60%, #ffd766) border-box; border: 2px solid transparent; box-shadow: 0 16px 34px rgba(0, 0, 0, .4), 0 0 22px rgba(245, 197, 66, .14); transition: transform .25s ease; min-width: 0; }
-.upc-card:hover { transform: translateY(-4px); }
-.upc-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
-.upc-head img { width: 72px; height: 72px; border-radius: 18px; object-fit: cover; border: 2px solid #f5c542; box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
-.upc-head h3 { font-size: 18px; font-weight: 800; color: #fff; overflow-wrap: anywhere; margin-top: 4px; }
-.upc-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .09em; }
-.upc-desc { font-size: 13px; color: #cfe5d8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.upc-soon { font-weight: 800; color: #ffe999; letter-spacing: .06em; text-transform: uppercase; }
-.upc-date { font-size: 12px; font-weight: 600; color: #ffe999; }
-.upc-notify { margin-top: auto; display: flex; justify-content: center; padding: 10px 14px; border-radius: 999px; background: linear-gradient(180deg, #38a8ff, #0b6fe0); color: #fff; font-size: 13px; font-weight: 800; border: 1px solid rgba(255, 233, 153, .7); }
 .promo-count-dark .promo-count-cell strong, .promo-count-popup .promo-count-cell strong { height: 54px; border-radius: 12px; background: linear-gradient(180deg, #0f5030, #06301c); border: 1.5px solid #e0a91b; color: #fff; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 26px; font-weight: 700; box-shadow: inset 0 0 14px rgba(0, 0, 0, .45), 0 0 12px rgba(245, 197, 66, .2); }
 .promo-count-dark .promo-count-cell span, .promo-count-popup .promo-count-cell span { color: #cfe5d8; }
-@media (max-width: 760px) { .upc-track > .upc-card { flex-basis: 78%; } }
 
 .detail-upcoming { display: grid; gap: 12px; padding: 18px; border-radius: 20px; text-align: center; background: linear-gradient(160deg, #14603a, #072616) padding-box, linear-gradient(135deg, #fff3b0, #e0a91b, #8a5a00, #ffd766) border-box; border: 2px solid transparent; color: #fff; }
 .detail-upcoming > strong { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffe999; }
@@ -1913,6 +1897,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
 @media (max-height: 700px) { .promo-overlay { place-items: start center; } }
 @media (prefers-reduced-motion: reduce) {
   .promo-overlay, .promo-popup, .promo-logo { animation: none; }
-  .reco-card, .upc-card, .reco-cta, .promo-tg, .promo-cta { transition: none; }
+  .reco-card, .reco-cta, .promo-tg, .promo-cta { transition: none; }
   .promo-track { scroll-behavior: auto; }
 }

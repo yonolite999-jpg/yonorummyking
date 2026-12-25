@@ -531,10 +531,6 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   <span>Show in “Recommended by our experts”</span>
                 </label>
                 <label style={checkRowPlain}>
-                  <input type="checkbox" checked={edit.draft.showInUpcoming !== false} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, showInUpcoming: e.target.checked } })} />
-                  <span>Show in “Upcoming Applications” while it is upcoming</span>
-                </label>
-                <label style={checkRowPlain}>
                   <input type="checkbox" checked={edit.draft.countdown !== false} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, countdown: e.target.checked } })} />
                   <span>Enable countdown</span>
                 </label>

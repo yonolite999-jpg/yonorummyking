@@ -15,7 +15,7 @@ import {
   slugify,
 } from "@/lib/apps-data";
 import { effectiveStatus, isVisible } from "@/lib/promo";
-import { PromoPopup, RecommendedSection, UpcomingSection, useNow } from "@/components/PromoSections";
+import { PromoPopup, RecommendedSection, useNow } from "@/components/PromoSections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -165,7 +165,6 @@ function Index() {
       </section>
 
       <RecommendedSection apps={apps} now={now} />
-      <UpcomingSection apps={apps} now={now} />
 
       <section className="section apps-section" id="apps" data-card-theme={cardTheme}>
         <div className="container">
