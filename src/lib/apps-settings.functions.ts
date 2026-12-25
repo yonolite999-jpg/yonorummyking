@@ -13,6 +13,19 @@ const appSchema = z.object({
   genre: z.enum(["Rummy", "Slots", "Arcade", "VIP Club"]).optional(),
   desc: z.string().max(10_000).optional(),
   section: z.enum(["upcoming", "others"]).optional(),
+  status: z.enum(["upcoming", "new", "latest", "published"]).optional(),
+  launchAt: z.string().max(40).optional(),
+  afterLaunch: z.enum(["new", "latest", "published"]).optional(),
+  recommended: z.boolean().optional(),
+  showInUpcoming: z.boolean().optional(),
+  popup: z.boolean().optional(),
+  countdown: z.boolean().optional(),
+  popupFrequency: z.enum(["always", "session", "daily", "once"]).optional(),
+  popupBg: z.string().max(700_000).optional(),
+  telegramUrl: z.string().max(2_000).optional(),
+  popupTitle: z.string().max(120).optional(),
+  popupDesc: z.string().max(600).optional(),
+  hidden: z.boolean().optional(),
 });
 
 const overrideSchema = appSchema.partial();

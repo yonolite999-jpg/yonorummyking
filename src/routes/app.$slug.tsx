@@ -15,6 +15,8 @@ import {
   slugify,
   type App,
 } from "@/lib/apps-data";
+import { effectiveStatus, launchTime } from "@/lib/promo";
+import { Countdown, formatLaunchDate, useNow } from "@/components/PromoSections";
 
 export const Route = createFileRoute("/app/$slug")({
   component: AppDetail,
@@ -75,6 +77,7 @@ function AppDetail() {
   });
   const [ready, setReady] = useState(() => Boolean(app));
   const [notice, setNotice] = useState<string | null>(null);
+  const now = useNow();
 
   useEffect(() => {
     const refresh = () => {
@@ -97,7 +100,11 @@ function AppDetail() {
   }, [slug, getCloudSettings]);
 
   if (!ready) return <div className="app-detail-page" />;
-  if (!app) throw notFound();
+  if (!app || app.hidden === true) throw notFound();
+  const upcoming = effectiveStatus(app, now ?? Date.now()) === "upcoming";
+  const launchAt = launchTime(app);
+  const launchDate = formatLaunchDate(app);
+  const appTelegram = (app.telegramUrl && normalizeWebUrl(app.telegramUrl)) || TELEGRAM;
 
   const showNotice = (message: string) => {
     setNotice(message);
@@ -146,7 +153,7 @@ function AppDetail() {
         </section>
 
         <section className="detail-status" aria-label="App availability">
-          <div><span className="detail-live-dot" /><div><strong>AVAILABLE NOW</strong><small>Download link status</small></div></div>
+          <div><span className="detail-live-dot" /><div><strong>{upcoming ? "COMING SOON" : "AVAILABLE NOW"}</strong><small>{upcoming && launchDate ? `Launch: ${launchDate}` : "Download link status"}</small></div></div>
           <div className="detail-rating"><small>USER RATING</small><strong>★ 4.9</strong></div>
         </section>
 
@@ -156,12 +163,18 @@ function AppDetail() {
         </section>
 
         <section className="detail-actions">
-          {downloadUrl ? (
+          {upcoming ? (
+            <div className="detail-upcoming">
+              <strong>Launching soon</strong>
+              {launchAt !== null && app.countdown !== false && <Countdown target={launchAt} now={now} variant="dark" />}
+              <small>Download opens after the countdown.</small>
+            </div>
+          ) : downloadUrl ? (
             <a className="detail-primary-action" href={downloadUrl} target="_blank" rel="noopener noreferrer"><DownloadIcon /> Download {app.name}</a>
           ) : (
             <button type="button" className="detail-primary-action is-disabled" onClick={() => showNotice(`Download link for ${app.name} is not available yet.`)}><DownloadIcon /> Download unavailable</button>
           )}
-          <a className="detail-telegram-action" href={TELEGRAM} target="_blank" rel="noopener noreferrer">✦ Join Telegram Channel</a>
+          <a className="detail-telegram-action" href={appTelegram} target="_blank" rel="noopener noreferrer">✦ Join Telegram Channel</a>
         </section>
 
         <section className="detail-about">

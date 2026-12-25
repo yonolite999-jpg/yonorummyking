@@ -19,7 +19,10 @@ import {
   type App,
   type Tag,
   type Genre,
+  type AppStatus,
+  type PopupFrequency,
 } from "@/lib/apps-data";
+import { effectiveStatus } from "@/lib/promo";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
@@ -43,7 +46,23 @@ function isWebUrl(value: string) {
   return Boolean(normalizeWebUrl(value));
 }
 
-function compressImage(file: File): Promise<string> {
+function toLocalInput(iso?: string): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function fromLocalInput(value: string): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+const STATUS_LABEL: Record<AppStatus, string> = { upcoming: "UPCOMING", new: "NEW", latest: "LATEST", published: "PUBLISHED" };
+
+function compressImage(file: File, maxSide = 512): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) return reject(new Error("Please select an image file"));
     if (file.size > 8 * 1024 * 1024) return reject(new Error("Image must be smaller than 8 MB"));
@@ -53,7 +72,6 @@ function compressImage(file: File): Promise<string> {
       const image = new Image();
       image.onerror = () => reject(new Error("This image format is not supported"));
       image.onload = () => {
-        const maxSide = 512;
         const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -203,7 +221,9 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const openNew = () => { setModalErr(""); setEdit({ origName: null, addedIndex: null, draft: { ...EMPTY_APP } }); };
   const openEdit = (app: App) => {
     setModalErr("");
-    setEdit({ origName: getOverrideKey(app), addedIndex: addedIndexOf(app), draft: { ...app, url: app.url === TELEGRAM ? "" : app.url ?? "" } });
+    // Show the status as saved (not the automatic after-launch one) so the admin edits the real setting.
+    const status = app.status ?? effectiveStatus({ ...app, launchAt: undefined }, 0);
+    setEdit({ origName: getOverrideKey(app), addedIndex: addedIndexOf(app), draft: { ...app, status, url: app.url === TELEGRAM ? "" : app.url ?? "" } });
   };
 
   const uploadModalImage = async (file?: File) => {
@@ -220,6 +240,20 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     }
   };
 
+  const uploadPopupBg = async (file?: File) => {
+    if (!file || !edit) return;
+    setUploading(true);
+    setModalErr("");
+    try {
+      const popupBg = await compressImage(file, 900);
+      setEdit((cur) => (cur ? { ...cur, draft: { ...cur.draft, popupBg } } : cur));
+    } catch (error) {
+      setModalErr(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const saveModal = async () => {
     if (!edit) return;
     const d = edit.draft;
@@ -228,6 +262,12 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     if (d.img.trim() && !d.img.startsWith("data:image/") && !isWebUrl(d.img)) { setModalErr("Enter a valid image URL"); return; }
     const url = d.url?.trim() ? normalizeWebUrl(d.url) : undefined;
     if (d.url?.trim() && !url) { setModalErr("Enter a valid download URL, e.g. example.com/app.apk"); return; }
+    const telegramUrl = d.telegramUrl?.trim() ? normalizeWebUrl(d.telegramUrl) : undefined;
+    if (d.telegramUrl?.trim() && !telegramUrl) { setModalErr("Enter a valid Telegram URL, e.g. https://t.me/yourchannel"); return; }
+    const popupBg = d.popupBg?.trim() || undefined;
+    if (popupBg && !popupBg.startsWith("data:image/") && !isWebUrl(popupBg)) { setModalErr("Enter a valid popup background image URL"); return; }
+    const status: AppStatus = d.status ?? "published";
+    if (status === "upcoming" && d.countdown !== false && !d.launchAt) { setModalErr("Set a launch date and time for the countdown, or turn the countdown off"); return; }
 
     const patch: Partial<App> = {
       name,
@@ -236,7 +276,20 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
       tag: d.tag || undefined,
       genre: d.genre,
       desc: d.desc?.trim() || undefined,
-      section: d.section,
+      section: d.section === "others" ? "others" : undefined,
+      status,
+      launchAt: d.launchAt || undefined,
+      afterLaunch: d.afterLaunch ?? "new",
+      recommended: d.recommended === true,
+      showInUpcoming: d.showInUpcoming !== false,
+      popup: d.popup === true,
+      countdown: d.countdown !== false,
+      popupFrequency: d.popupFrequency ?? "session",
+      popupBg,
+      telegramUrl,
+      popupTitle: d.popupTitle?.trim() || undefined,
+      popupDesc: d.popupDesc?.trim() || undefined,
+      hidden: d.hidden === true,
       bonusLow: Number(d.bonusLow) || 0,
       bonusHigh: Number(d.bonusHigh) || 0,
       min: Number(d.min) || 100,
@@ -339,7 +392,10 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
                   <span style={{ color: "#475569", fontSize: 13 }}>{a.genre ?? "Rummy"}</span>
                   {a.section === "others" && <span style={badgeBlue}>OTHERS GAME</span>}
-                  {a.section === "upcoming" && <span style={badgeAmber}>UPCOMING</span>}
+                  {(() => { const st = effectiveStatus(a, Date.now()); return st === "published" ? null : <span style={st === "upcoming" ? badgeAmber : badgeGreenSm}>{STATUS_LABEL[st]}</span>; })()}
+                  {a.recommended && <span style={badgeBlue}>RECOMMENDED</span>}
+                  {a.popup && <span style={badgeBlue}>POPUP ON</span>}
+                  {a.hidden && <span style={badgeRed}>HIDDEN</span>}
                 </div>
                 <span style={{ color: "#334155", fontSize: 13 }}>₹{a.bonusLow}-{a.bonusHigh}</span>
                 <span style={custom ? badgeGreen : badgeGray}>{custom ? "✓ Custom" : "Default"}</span>
@@ -430,17 +486,99 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
             </label>
 
             <div style={lbl}>Section
-              <label style={{ ...checkRow, background: "#fffbeb", borderColor: "#fde68a" }}>
-                <input type="checkbox" checked={edit.draft.section === "upcoming"}
-                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "upcoming" : undefined } })} />
-                <span>Mark as <strong>Upcoming App</strong> — appears in the "Upcoming Apps" section on the home page instead of the main list.</span>
-              </label>
               <label style={{ ...checkRow, background: "#eff6ff", borderColor: "#bfdbfe" }}>
                 <input type="checkbox" checked={edit.draft.section === "others"}
                   onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "others" : undefined } })} />
                 <span>Mark as <strong>Others Game</strong> — appears in the "Others Game" folder tab instead of the All Apps list.</span>
               </label>
             </div>
+
+            <fieldset style={promoBox}>
+              <legend style={promoLegend}>Promotion &amp; launch</legend>
+
+              <div style={grid2}>
+                <label style={lbl}>Application status
+                  <select style={input} value={edit.draft.status ?? "published"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, status: e.target.value as AppStatus } })}>
+                    <option value="published">Published</option>
+                    <option value="upcoming">Upcoming</option>
+                    <option value="new">New</option>
+                    <option value="latest">Latest</option>
+                  </select>
+                </label>
+                <label style={lbl}>Launch date and time
+                  <input type="datetime-local" style={input} value={toLocalInput(edit.draft.launchAt)}
+                    onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, launchAt: fromLocalInput(e.target.value) } })} />
+                </label>
+              </div>
+
+              {(edit.draft.status ?? "published") === "upcoming" && (
+                <label style={lbl}>When the countdown reaches zero, change status to
+                  <select style={input} value={edit.draft.afterLaunch ?? "new"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, afterLaunch: e.target.value as "new" | "latest" | "published" } })}>
+                    <option value="new">New</option>
+                    <option value="latest">Latest</option>
+                    <option value="published">Published</option>
+                  </select>
+                </label>
+              )}
+
+              <div style={{ display: "grid", gap: 8 }}>
+                <label style={checkRowPlain}>
+                  <input type="checkbox" checked={edit.draft.hidden !== true} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, hidden: !e.target.checked } })} />
+                  <span>Visible on the website</span>
+                </label>
+                <label style={checkRowPlain}>
+                  <input type="checkbox" checked={edit.draft.recommended === true} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, recommended: e.target.checked } })} />
+                  <span>Show in “Recommended by our experts”</span>
+                </label>
+                <label style={checkRowPlain}>
+                  <input type="checkbox" checked={edit.draft.showInUpcoming !== false} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, showInUpcoming: e.target.checked } })} />
+                  <span>Show in “Upcoming Applications” while it is upcoming</span>
+                </label>
+                <label style={checkRowPlain}>
+                  <input type="checkbox" checked={edit.draft.countdown !== false} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, countdown: e.target.checked } })} />
+                  <span>Enable countdown</span>
+                </label>
+                <label style={checkRowPlain}>
+                  <input type="checkbox" checked={edit.draft.popup === true} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popup: e.target.checked } })} />
+                  <span>Enable promotional popup (Coming Soon for upcoming apps, New Launch for new or latest apps)</span>
+                </label>
+              </div>
+
+              <div style={grid2}>
+                <label style={lbl}>Popup display frequency
+                  <select style={input} value={edit.draft.popupFrequency ?? "session"} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popupFrequency: e.target.value as PopupFrequency } })}>
+                    <option value="session">Once per browser session</option>
+                    <option value="daily">Once a day</option>
+                    <option value="once">Only once per visitor</option>
+                    <option value="always">Every visit</option>
+                  </select>
+                </label>
+                <label style={lbl}>Telegram URL
+                  <input type="text" inputMode="url" style={input} placeholder="https://t.me/yourchannel"
+                    value={edit.draft.telegramUrl ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, telegramUrl: e.target.value } })} />
+                </label>
+              </div>
+
+              <label style={lbl}>Popup title
+                <input style={input} maxLength={120} placeholder="COMING SOON" value={edit.draft.popupTitle ?? ""}
+                  onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popupTitle: e.target.value } })} />
+              </label>
+              <label style={lbl}>Popup description
+                <textarea style={{ ...input, minHeight: 64, resize: "vertical" }} maxLength={600} placeholder="Get ready — we're launching soon!"
+                  value={edit.draft.popupDesc ?? ""} onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, popupDesc: e.target.value } })} />
+              </label>
+
+              <div style={lbl}>Popup background image
+                <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  {edit.draft.popupBg && <img src={edit.draft.popupBg} alt="" style={{ width: 96, height: 56, borderRadius: 10, objectFit: "cover" }} />}
+                  <label style={btnSoft}>
+                    {uploading ? "Processing…" : edit.draft.popupBg ? "Replace background" : "Upload background"}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} style={{ display: "none" }} onChange={(e) => void uploadPopupBg(e.target.files?.[0])} />
+                  </label>
+                  {edit.draft.popupBg && <button type="button" style={btnLinkDanger} onClick={() => setEdit({ ...edit, draft: { ...edit.draft, popupBg: undefined } })}>Remove background</button>}
+                </div>
+              </div>
+            </fieldset>
 
             {modalErr && <div style={errorBar}>{modalErr}</div>}
 
@@ -473,6 +611,11 @@ const thumb: React.CSSProperties = { width: 40, height: 40, borderRadius: 10, ob
 const badgeGreen: React.CSSProperties = { background: "#dcfce7", color: "#15803d", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 700, justifySelf: "start" };
 const badgeGray: React.CSSProperties = { background: "#f1f5f9", color: "#64748b", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 600, justifySelf: "start" };
 const badgeBlue: React.CSSProperties = { background: "#e0edff", color: "#1d4ed8", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
+const badgeGreenSm: React.CSSProperties = { background: "#dcfce7", color: "#15803d", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
+const badgeRed: React.CSSProperties = { background: "#fee2e2", color: "#b91c1c", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
+const promoBox: React.CSSProperties = { border: "1px solid #fde68a", background: "#fffdf5", borderRadius: 14, padding: 14, display: "grid", gap: 12, minWidth: 0, margin: 0 };
+const promoLegend: React.CSSProperties = { padding: "0 8px", fontSize: 13, fontWeight: 800, color: "#b45309" };
+const checkRowPlain: React.CSSProperties = { display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, fontWeight: 500, color: "#334155" };
 const badgeAmber: React.CSSProperties = { background: "#fef3c7", color: "#b45309", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 800, letterSpacing: .4 };
 const savedBar: React.CSSProperties = { marginTop: 14, padding: "10px 14px", background: "#dcfce7", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: 10, fontSize: 14 };
 const errorBar: React.CSSProperties = { marginTop: 10, padding: "10px 14px", background: "#fee2e2", color: "#b91c1c", border: "1px solid #fecaca", borderRadius: 10, fontSize: 13 };

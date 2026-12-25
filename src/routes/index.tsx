@@ -14,6 +14,8 @@ import {
   loadOrder,
   slugify,
 } from "@/lib/apps-data";
+import { effectiveStatus, isVisible } from "@/lib/promo";
+import { PromoPopup, RecommendedSection, UpcomingSection, useNow } from "@/components/PromoSections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,7 +43,18 @@ function Index() {
   const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [apps, setApps] = useState(DEFAULT_APPS);
+  const [allApps, setApps] = useState(DEFAULT_APPS);
+  const now = useNow();
+  // Changes only when an app's launch time passes, so lists are not rebuilt every second.
+  const statusKey = allApps.map((a) => effectiveStatus(a, now ?? 0)).join(",");
+  const apps = useMemo(() => allApps.filter(isVisible), [allApps]);
+  const isUpcoming = useMemo(() => {
+    const at = Date.now();
+    const names = new Set(apps.filter((a) => effectiveStatus(a, at) === "upcoming").map((a) => a.name));
+    return (name: string) => names.has(name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apps, statusKey]);
+  const liveApps = useMemo(() => apps.filter((a) => !isUpcoming(a.name)), [apps, isUpcoming]);
 
   useEffect(() => {
     const refresh = () => {
@@ -84,16 +97,15 @@ function Index() {
   };
 
   const filtered = useMemo(() => {
-    if (tab === "upcoming") return [];
-    let list = apps.slice();
-    if (tab === "new") list = list.filter((a) => a.category === "new" || a.tag === "new");
+    let list = tab === "upcoming" ? apps.filter((a) => isUpcoming(a.name)) : liveApps.slice();
+    if (tab === "new") list = list.filter((a) => a.category === "new" || a.tag === "new" || a.status === "new" || a.status === "latest" || a.status === "upcoming");
     const s = search.toLowerCase().trim();
     if (s) list = list.filter((a) => a.name.toLowerCase().includes(s));
     if (sort === "bonusHigh") list.sort((a, b) => b.bonusHigh - a.bonusHigh);
     else if (sort === "bonusLow") list.sort((a, b) => a.bonusHigh - b.bonusHigh);
     else if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [tab, search, sort, apps]);
+  }, [tab, search, sort, apps, liveApps, isUpcoming]);
 
   return (
     <>
@@ -137,7 +149,7 @@ function Index() {
           </div>
           <div className="hero-visual">
             <div className="hero-logo-ring"><img src="/logo.jpg" alt="Yono Games Empire Logo" /></div>
-            {apps.slice(0, 4).map((app, i) => (
+            {liveApps.slice(0, 4).map((app, i) => (
               <Link
                 key={app.name}
                 to="/app/$slug"
@@ -151,6 +163,9 @@ function Index() {
           </div>
         </div>
       </section>
+
+      <RecommendedSection apps={apps} now={now} />
+      <UpcomingSection apps={apps} now={now} />
 
       <section className="section apps-section" id="apps" data-card-theme={cardTheme}>
         <div className="container">
@@ -219,7 +234,7 @@ function Index() {
                   </Link>
                   <div className="card-actions">
                     <Link to="/app/$slug" params={{ slug: slugify(app.name) }} className="btn btn-download app-download-btn">
-                      <span aria-hidden="true">⬇</span> Download
+                      {isUpcoming(app.name) ? "Coming soon" : <><span aria-hidden="true">⬇</span> Download</>}
                     </Link>
                   </div>
                 </article>
@@ -306,6 +321,7 @@ function Index() {
       </footer>
 
 
+      <PromoPopup apps={apps} now={now} />
       <div className={`toast${toast ? " show" : ""}`} id="toast">{toast}</div>
     </>
   );

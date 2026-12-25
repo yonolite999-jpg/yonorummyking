@@ -4,6 +4,8 @@ export const WHATSAPP = "https://whatsapp.com/channel/0029Vb6umiEDTkK2Ykp5LU1c";
 export type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
 export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club";
 export type Section = "upcoming" | "others";
+export type AppStatus = "upcoming" | "new" | "latest" | "published";
+export type PopupFrequency = "always" | "session" | "daily" | "once";
 export type App = {
   name: string;
   img: string;
@@ -16,7 +18,26 @@ export type App = {
   genre?: Genre;
   desc?: string;
   section?: Section;
+  /** Promotion and launch settings, managed from the admin panel. */
+  status?: AppStatus;
+  launchAt?: string;
+  afterLaunch?: "new" | "latest" | "published";
+  recommended?: boolean;
+  showInUpcoming?: boolean;
+  popup?: boolean;
+  countdown?: boolean;
+  popupFrequency?: PopupFrequency;
+  popupBg?: string;
+  telegramUrl?: string;
+  popupTitle?: string;
+  popupDesc?: string;
+  hidden?: boolean;
 };
+
+export const PROMO_KEYS = [
+  "status", "launchAt", "afterLaunch", "recommended", "showInUpcoming", "popup", "countdown",
+  "popupFrequency", "popupBg", "telegramUrl", "popupTitle", "popupDesc", "hidden",
+] as const;
 
 export type Top3Item = {
   rank: number;
@@ -214,6 +235,9 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
     if ("genre" in ov) merged.genre = ov.genre as Genre | undefined;
     if (typeof ov.desc === "string") merged.desc = ov.desc;
     if ("section" in ov) merged.section = ov.section as Section | undefined;
+    const target = merged as Record<string, unknown>;
+    const source = ov as Record<string, unknown>;
+    for (const key of PROMO_KEYS) if (key in source) target[key] = source[key];
     return merged;
   });
 }
