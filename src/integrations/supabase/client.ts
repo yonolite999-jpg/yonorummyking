@@ -7,7 +7,17 @@ function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
 }
 
-function createSupabaseFetch(supabaseKey: string): typeof fetch {
+// The public URL can be reachable only from the browser, so server requests go to the runtime URL of the same backend.
+function serverSupabaseUrl(publicUrl: string, supabaseKey: string): string | undefined {
+  if (typeof window !== 'undefined' || typeof process === 'undefined') return undefined;
+  const serverUrl = process.env['SUPABASE_URL']?.replace(/\/+$/, '');
+  if (!serverUrl || serverUrl === publicUrl || process.env['SUPABASE_PUBLISHABLE_KEY'] !== supabaseKey) return undefined;
+  return serverUrl;
+}
+
+function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof fetch {
+  const publicUrl = supabaseUrl.replace(/\/+$/, '');
+  const serverUrl = serverSupabaseUrl(publicUrl, supabaseKey);
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
@@ -23,10 +33,51 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     }
 
     headers.set('apikey', supabaseKey);
+    if (serverUrl) {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith(`${publicUrl}/`)) {
+        const target = serverUrl + url.slice(publicUrl.length);
+        const request = typeof input === 'string' || input instanceof URL ? target : new Request(target, input);
+        return fetch(request, { ...init, headers });
+      }
+    }
     return fetch(input, { ...init, headers });
   };
 }
 
+const lovableAuthModules = import.meta.glob('/src/integrations/lovable-client.ts');
+const lovableAuthPresent = Boolean(lovableAuthModules['/src/integrations/lovable-client.ts']);
+const authFactoryModules = import.meta.glob('/src/integrations/supabase/auth-factory.ts');
+const loadAuthFactory = authFactoryModules['/src/integrations/supabase/auth-factory.ts'];
+const useLovableAuth = lovableAuthPresent && loadAuthFactory !== undefined;
+
+async function cloudAccessToken(): Promise<string | null> {
+  if (loadAuthFactory === undefined) return null;
+  const factory = (await loadAuthFactory()) as {
+    getCloudAccessToken(): Promise<string | null>;
+  };
+  return factory.getCloudAccessToken();
+}
+
+async function realtimeAccessToken(): Promise<string | null> {
+  if (loadAuthFactory === undefined) return null;
+  const factory = (await loadAuthFactory()) as {
+    getRealtimeAccessToken(): Promise<string | null>;
+  };
+  return factory.getRealtimeAccessToken();
+}
+
+// Loaded eagerly so the Realtime hooks are in place before the first channel joins.
+const realtimeAuthModules = import.meta.glob('/src/integrations/supabase/realtime-auth.ts', { eager: true });
+const realtimeAuth = realtimeAuthModules['/src/integrations/supabase/realtime-auth.ts'] as
+  | {
+      attachLovableRealtimeAuth(
+        client: { realtime: ReturnType<typeof createClient>['realtime'] },
+        supabaseUrl: string,
+        lovableAccessToken: () => Promise<string | null>,
+      ): void;
+    }
+  | undefined;
 
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
@@ -44,16 +95,24 @@ function createSupabaseClient() {
     throw new Error(message);
   }
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+      fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
     },
-    auth: {
-      storage: brokeredPreviewStorage(),
-      persistSession: true,
-      autoRefreshToken: true,
-    },
+    ...(useLovableAuth
+      ? {
+          accessToken: async () => cloudAccessToken(),
+        }
+      : {
+          auth: {
+            storage: brokeredPreviewStorage(),
+            persistSession: true,
+            autoRefreshToken: true,
+          },
+        }),
   });
+  if (useLovableAuth) realtimeAuth?.attachLovableRealtimeAuth(client, SUPABASE_URL, realtimeAccessToken);
+  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
