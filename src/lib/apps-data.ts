@@ -2,7 +2,7 @@ export const TELEGRAM = "https://t.me/+Dthb4oLJ0dgxM2U1";
 export const WHATSAPP = "https://whatsapp.com/channel/0029Vb6umiEDTkK2Ykp5LU1c";
 
 export type Tag = "new" | "top" | "vip" | "hot" | "hb" | "verified";
-export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club" | "Puzzle" | "Strategy" | "Casual" | "Board & Card" | "Other";
+export type Genre = "Rummy" | "Slots" | "Arcade" | "VIP Club";
 export type Section = "upcoming" | "others";
 export type App = {
   name: string;
@@ -16,41 +16,7 @@ export type App = {
   genre?: Genre;
   desc?: string;
   section?: Section;
-  approvedFreeToPlay?: boolean;
-  freeToPlayConfirmedAt?: string;
 };
-
-export type PublicGame = Pick<App, "name" | "img" | "url" | "tag" | "category" | "genre" | "desc" | "section"> & {
-  approvedFreeToPlay: true;
-};
-
-export function toPublicGame(app: App): PublicGame | undefined {
-  if (
-    app.approvedFreeToPlay !== true ||
-    !app.freeToPlayConfirmedAt ||
-    Number.isNaN(Date.parse(app.freeToPlayConfirmedAt))
-  ) return undefined;
-  if (!app.url) return undefined;
-  try {
-    const destination = new URL(app.url);
-    const host = destination.hostname.toLowerCase();
-    if (destination.protocol !== "https:" && destination.protocol !== "http:") return undefined;
-    if (host === "t.me" || host.endsWith(".t.me") || host === "telegram.me" || host.endsWith(".telegram.me") || host === "whatsapp.com" || host.endsWith(".whatsapp.com")) return undefined;
-  } catch {
-    return undefined;
-  }
-  return {
-    name: app.name,
-    img: app.img,
-    url: app.url,
-    ...(app.tag ? { tag: app.tag } : {}),
-    ...(app.category ? { category: app.category } : {}),
-    ...(app.genre ? { genre: app.genre } : {}),
-    ...(app.desc ? { desc: app.desc } : {}),
-    ...(app.section ? { section: app.section } : {}),
-    approvedFreeToPlay: true,
-  };
-}
 
 export type Top3Item = {
   rank: number;
@@ -248,7 +214,6 @@ export function applyAppOverrides(apps: App[], o: Overrides): App[] {
     if ("genre" in ov) merged.genre = ov.genre as Genre | undefined;
     if (typeof ov.desc === "string") merged.desc = ov.desc;
     if ("section" in ov) merged.section = ov.section as Section | undefined;
-    if (typeof ov.approvedFreeToPlay === "boolean") merged.approvedFreeToPlay = ov.approvedFreeToPlay;
     return merged;
   });
 }

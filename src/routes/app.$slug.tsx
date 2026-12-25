@@ -1,28 +1,29 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
-import { getPublicDirectory } from "@/lib/apps-settings.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { getAppSettings } from "@/lib/apps-settings.functions";
 import {
+  DEFAULT_APPS,
+  OVERRIDES_KEY,
   TELEGRAM,
+  applyAppOverrides,
+  findAppBySlug,
+  loadAddedApps,
+  loadOverrides,
   isDirectDownloadUrl,
   normalizeWebUrl,
   slugify,
-  type PublicGame,
+  type App,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/app/$slug")({
-  loader: async () => {
-    try {
-      return await getPublicDirectory();
-    } catch {
-      return { games: [], cardTheme: "photo" as const };
-    }
-  },
-  pendingComponent: () => <div className="app-detail-page" role="status">Loading game details…</div>,
   component: AppDetail,
-  head: ({ params, loaderData }) => {
-    const app = loaderData?.games.find((item) => slugify(item.name) === params.slug);
-    const title = app ? `${app.name} — Free-to-Play Game | YONO GAMES EMPIRE` : "Game details — YONO GAMES EMPIRE";
-    const desc = app?.desc?.trim() || (app ? `Explore ${app.name}, an age-appropriate free-to-play game listed in the YONO GAMES EMPIRE directory.` : "Explore age-appropriate free-to-play game details in the YONO GAMES EMPIRE directory.");
+  head: ({ params }) => {
+    const app = findAppBySlug(DEFAULT_APPS, params.slug);
+    const title = app ? `${app.name} — Download & Bonus | YONO GAMES EMPIRE` : "App — YONO GAMES EMPIRE";
+    const desc = app
+      ? `Download ${app.name}. Explore its games, ₹${app.bonusLow}–₹${app.bonusHigh} welcome bonus and ₹${app.min} minimum withdrawal.`
+      : "Explore app details and direct downloads on YONO GAMES EMPIRE.";
     return {
       meta: [
         { title },
@@ -43,8 +44,22 @@ export const Route = createFileRoute("/app/$slug")({
   ),
 });
 
-function getAppDescription(app: PublicGame) {
-  return app.desc?.trim() || `${app.name} is listed as an age-appropriate, free-to-play game. Explore its category and the game information supplied for this directory.`;
+function getAppDescription(app: App) {
+  const name = app.name;
+  const lower = name.toLowerCase();
+  if (lower.includes("rummy")) {
+    return `${name} is a card-gaming app made for players who enjoy quick rummy tables and simple mobile play. New users can explore a welcome offer from ₹${app.bonusLow} to ₹${app.bonusHigh}, while withdrawals start from ₹${app.min}. The app brings tournaments, table choices and account tools together in one easy experience.`;
+  }
+  if (lower.includes("slot") || lower.includes("spin") || lower.includes("777") || lower.includes("jackpot")) {
+    return `${name} brings colourful slots, spin rounds and quick-play entertainment to mobile. Its current welcome offer ranges from ₹${app.bonusLow} to ₹${app.bonusHigh}, with a minimum withdrawal of ₹${app.min}. The interface is designed for fast game discovery, smooth navigation and easy access to account features.`;
+  }
+  if (lower.includes("arcade") || lower.includes("game")) {
+    return `${name} is a multi-game destination featuring quick arcade-style entertainment and simple mobile controls. Players can explore an introductory offer between ₹${app.bonusLow} and ₹${app.bonusHigh}; the listed minimum withdrawal is ₹${app.min}. Game categories and account options are arranged for quick, convenient access.`;
+  }
+  if (lower.includes("vip") || lower.includes("club")) {
+    return `${name} offers a premium game-club experience with curated titles and member-focused rewards. Its listed new-player offer is ₹${app.bonusLow}–₹${app.bonusHigh}, and withdrawals begin from ₹${app.min}. The app focuses on a polished lobby, straightforward account access and convenient mobile play.`;
+  }
+  return `${name} is a mobile gaming app with a varied collection of quick-play titles and daily entertainment. New players can check the listed welcome offer of ₹${app.bonusLow}–₹${app.bonusHigh}, with withdrawals starting at ₹${app.min}. Its compact interface keeps games, rewards and account options easy to reach.`;
 }
 
 function DownloadIcon() {
@@ -52,10 +67,36 @@ function DownloadIcon() {
 }
 
 function AppDetail() {
+  const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
-  const settings = Route.useLoaderData();
-  const app = settings.games.find((item) => slugify(item.name) === slug);
+  const [app, setApp] = useState<App | undefined>(() => {
+    const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+    return findAppBySlug(apps, slug);
+  });
+  const [ready, setReady] = useState(() => Boolean(app));
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const refresh = () => {
+      const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+      const found = findAppBySlug(apps, slug);
+      setApp(found);
+      if (found) setReady(true);
+    };
+    refresh();
+    void getCloudSettings().then((settings) => {
+      const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides);
+      setApp(findAppBySlug(apps, slug));
+    }).catch(() => {}).finally(() => setReady(true));
+    window.addEventListener("storage", refresh);
+    window.addEventListener("yge:overrides-changed", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("yge:overrides-changed", refresh);
+    };
+  }, [slug, getCloudSettings]);
+
+  if (!ready) return <div className="app-detail-page" />;
   if (!app) throw notFound();
 
   const showNotice = (message: string) => {
@@ -95,8 +136,8 @@ function AppDetail() {
             <span>APP</span>
           </div>
           <div className="detail-heading">
-          <h1>{app.name}</h1>
-            <p>Free-to-play game listing</p>
+            <h1>{app.name}</h1>
+            <p>Mobile gaming app</p>
             <div className="detail-tools">
               <button type="button" onClick={sharePage} aria-label={`Share ${app.name}`}>↗ <span>Share</span></button>
               <button type="button" onClick={copyPage} aria-label={`Copy ${app.name} page link`}>▣ <span>Copy</span></button>
@@ -105,20 +146,20 @@ function AppDetail() {
         </section>
 
         <section className="detail-status" aria-label="App availability">
-          <div><span className="detail-live-dot" /><div><strong>CURATED LISTING</strong><small>Free-to-play and age-appropriate</small></div></div>
-          <div className="detail-rating"><small>CATEGORY</small><strong>{app.genre ?? "Game"}</strong></div>
+          <div><span className="detail-live-dot" /><div><strong>AVAILABLE NOW</strong><small>Download link status</small></div></div>
+          <div className="detail-rating"><small>USER RATING</small><strong>★ 4.9</strong></div>
         </section>
 
         <section className="detail-facts">
-          <article><small>GAME CATEGORY</small><strong>{app.genre ?? "Game"}</strong></article>
-          <article><small>PLAY STYLE</small><strong>Free to play</strong></article>
+          <article><small>WELCOME BONUS</small><strong>₹{app.bonusLow}–₹{app.bonusHigh}</strong></article>
+          <article><small>MIN. WITHDRAWAL</small><strong>₹{app.min}</strong></article>
         </section>
 
         <section className="detail-actions">
           {downloadUrl ? (
-            <a className="detail-primary-action" href={downloadUrl} target="_blank" rel="noopener noreferrer"><DownloadIcon /> Visit {app.name}</a>
+            <a className="detail-primary-action" href={downloadUrl} target="_blank" rel="noopener noreferrer"><DownloadIcon /> Download {app.name}</a>
           ) : (
-            <button type="button" className="detail-primary-action is-disabled" onClick={() => showNotice(`A game link for ${app.name} is not available yet.`)}><DownloadIcon /> Game link unavailable</button>
+            <button type="button" className="detail-primary-action is-disabled" onClick={() => showNotice(`Download link for ${app.name} is not available yet.`)}><DownloadIcon /> Download unavailable</button>
           )}
           <a className="detail-telegram-action" href={TELEGRAM} target="_blank" rel="noopener noreferrer">✦ Join Telegram Channel</a>
         </section>
@@ -129,11 +170,11 @@ function AppDetail() {
           <p>{getAppDescription(app)}</p>
           <div className="detail-feature-grid">
             <div><span>✓</span><p><strong>Quick access</strong><small>Simple mobile navigation</small></p></div>
-            <div><span>✓</span><p><strong>Explore categories</strong><small>Find games by type</small></p></div>
-            <div><span>✓</span><p><strong>Details at a glance</strong><small>Read the listing first</small></p></div>
+            <div><span>✓</span><p><strong>Flexible games</strong><small>Multiple play choices</small></p></div>
+            <div><span>✓</span><p><strong>Clear rewards</strong><small>Offer details at a glance</small></p></div>
             <div><span>✓</span><p><strong>Mobile ready</strong><small>Made for phone screens</small></p></div>
           </div>
-          <p className="detail-disclaimer">This directory lists free-to-play games only. Check the game publisher’s age guidance and terms before playing.</p>
+          <p className="detail-disclaimer">18+ only. Games may involve financial risk. Review the app's terms and play responsibly.</p>
         </section>
       </div>
 
