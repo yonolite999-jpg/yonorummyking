@@ -1,26 +1,27 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
-import { getAppSettings } from "@/lib/apps-settings.functions";
+import { getPublicDirectory } from "@/lib/apps-settings.functions";
 import {
-  DEFAULT_APPS,
-  OVERRIDES_KEY,
   TELEGRAM,
-  applyAppOverrides,
-  findAppBySlug,
-  loadAddedApps,
-  loadOverrides,
   isDirectDownloadUrl,
   normalizeWebUrl,
   slugify,
-  type App,
+  type PublicGame,
 } from "@/lib/apps-data";
 
 export const Route = createFileRoute("/app/$slug")({
+  loader: async () => {
+    try {
+      return await getPublicDirectory();
+    } catch {
+      return { games: [], cardTheme: "photo" as const };
+    }
+  },
+  pendingComponent: () => <div className="app-detail-page" role="status">Loading game details…</div>,
   component: AppDetail,
-  head: ({ params }) => {
-    const title = "Game details — YONO GAMES EMPIRE";
-    const desc = "Explore age-appropriate free-to-play game details in the YONO GAMES EMPIRE directory.";
+  head: ({ params, loaderData }) => {
+    const app = loaderData?.games.find((item) => slugify(item.name) === params.slug);
+    const title = app ? `${app.name} — Free-to-Play Game | YONO GAMES EMPIRE` : "Game details — YONO GAMES EMPIRE";
+    const desc = app?.desc?.trim() || (app ? `Explore ${app.name}, an age-appropriate free-to-play game listed in the YONO GAMES EMPIRE directory.` : "Explore age-appropriate free-to-play game details in the YONO GAMES EMPIRE directory.");
     return {
       meta: [
         { title },
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/app/$slug")({
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
+        ...(app ? [{ property: "og:image", content: app.img }, { name: "twitter:image", content: app.img }] : []),
       ],
     };
   },
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/app/$slug")({
   ),
 });
 
-function getAppDescription(app: App) {
+function getAppDescription(app: PublicGame) {
   return app.desc?.trim() || `${app.name} is listed as an age-appropriate, free-to-play game. Explore its category and the game information supplied for this directory.`;
 }
 
@@ -49,36 +51,10 @@ function DownloadIcon() {
 }
 
 function AppDetail() {
-  const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
-  const [app, setApp] = useState<App | undefined>(() => {
-    const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY)).filter((item) => item.approvedFreeToPlay === true);
-    return findAppBySlug(apps, slug);
-  });
-  const [ready, setReady] = useState(() => Boolean(app));
+  const settings = Route.useLoaderData();
+  const app = settings.games.find((item) => slugify(item.name) === slug);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    const refresh = () => {
-      const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY)).filter((item) => item.approvedFreeToPlay === true);
-      const found = findAppBySlug(apps, slug);
-      setApp(found);
-      if (found) setReady(true);
-    };
-    refresh();
-    void getCloudSettings().then((settings) => {
-      const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides).filter((item) => item.approvedFreeToPlay === true);
-      setApp(findAppBySlug(apps, slug));
-    }).catch(() => {}).finally(() => setReady(true));
-    window.addEventListener("storage", refresh);
-    window.addEventListener("yge:overrides-changed", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("yge:overrides-changed", refresh);
-    };
-  }, [slug, getCloudSettings]);
-
-  if (!ready) return <div className="app-detail-page" />;
   if (!app) throw notFound();
 
   const showNotice = (message: string) => {
@@ -152,8 +128,8 @@ function AppDetail() {
           <p>{getAppDescription(app)}</p>
           <div className="detail-feature-grid">
             <div><span>✓</span><p><strong>Quick access</strong><small>Simple mobile navigation</small></p></div>
-            <div><span>✓</span><p><strong>Flexible games</strong><small>Multiple play choices</small></p></div>
-            <div><span>✓</span><p><strong>Clear rewards</strong><small>Offer details at a glance</small></p></div>
+            <div><span>✓</span><p><strong>Explore categories</strong><small>Find games by type</small></p></div>
+            <div><span>✓</span><p><strong>Details at a glance</strong><small>Read the listing first</small></p></div>
             <div><span>✓</span><p><strong>Mobile ready</strong><small>Made for phone screens</small></p></div>
           </div>
           <p className="detail-disclaimer">This directory lists free-to-play games only. Check the game publisher’s age guidance and terms before playing.</p>

@@ -2,20 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { getAppSettings } from "@/lib/apps-settings.functions";
+import { getPublicDirectory } from "@/lib/apps-settings.functions";
 import {
-  DEFAULT_APPS,
   TELEGRAM,
   WHATSAPP,
-  OVERRIDES_KEY,
-  applyAppOverrides,
-  applyOrder,
-  loadAddedApps,
-  loadOverrides,
-  loadOrder,
   slugify,
-  type App,
   type Genre,
+  type PublicGame,
 } from "@/lib/apps-data";
 
 const directorySearchSchema = z.object({
@@ -24,20 +17,13 @@ const directorySearchSchema = z.object({
   genre: fallback(z.string(), "all").default("all"),
 });
 
-const EMPTY_SETTINGS = {
-  appOverrides: {},
-  addedApps: [],
-  appOrder: [],
-  cardTheme: "photo" as const,
-};
-
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(directorySearchSchema),
   loader: async () => {
     try {
-      return await getAppSettings();
+      return await getPublicDirectory();
     } catch {
-      return EMPTY_SETTINGS;
+      return { games: [], cardTheme: "photo" as const };
     }
   },
   head: () => ({
@@ -61,16 +47,14 @@ const BROWSE_GENRES: Genre[] = ["Arcade", "Puzzle", "Strategy", "Casual", "Board
 
 function Index() {
   const settings = Route.useLoaderData();
+  const getDirectory = useServerFn(getPublicDirectory);
   const { tab: requestedTab, q, genre } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [cardTheme, setCardTheme] = useState<CardTheme>(settings.cardTheme);
   const [menuOpen, setMenuOpen] = useState(false);
   const [statsPlaying, setStatsPlaying] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [apps, setApps] = useState<App[]>(() => applyOrder(
-    applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides),
-    settings.appOrder,
-  ));
+  const [apps, setApps] = useState<PublicGame[]>(settings.games);
 
   const tab: CatalogTab = requestedTab === "new" || requestedTab === "upcoming" ? requestedTab : "all";
   const updateSearch = (patch: Partial<{ tab: string; q: string; genre: string }>) => {
@@ -80,21 +64,20 @@ function Index() {
   useEffect(() => {
     setStatsPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const refresh = () => {
-      const savedTheme = window.localStorage.getItem(CARD_THEME_KEY);
-      if (savedTheme === "photo" || savedTheme === "classic") setCardTheme(savedTheme);
-      const combined = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
-      setApps(applyOrder(combined, loadOrder()));
+      void getDirectory().then((directory) => {
+        setApps(directory.games);
+        setCardTheme(directory.cardTheme);
+      }).catch(() => {});
     };
-    refresh();
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("yge:overrides-changed", refresh);
     };
-  }, []);
+  }, [getDirectory]);
 
-  const approvedApps = useMemo(() => apps.filter((app) => app.approvedFreeToPlay === true), [apps]);
+  const approvedApps = apps;
   const newCount = approvedApps.filter((app) => app.tag === "new" || app.category === "new").length;
   const upcomingCount = approvedApps.filter((app) => app.section === "upcoming").length;
   const filtered = useMemo(() => {
