@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import appCss from "../styles.css?url";
 import yonoCss from "../yono.css?url";
@@ -79,17 +80,47 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "YONOGAMESLITE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus" },
-      { name: "description", content: "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus." },
-      { name: "keywords", content: "Yonogameslite, Yono Rummy, Yono Slots, Yono VIP, Yono 777, All Yono Apps, Yono Rummy 2026, rummy bonus, yono app list" },
+      {
+        name: "description",
+        content:
+          "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus.",
+      },
+      {
+        name: "keywords",
+        content:
+          "Yonogameslite, Yono Rummy, Yono Slots, Yono VIP, Yono 777, All Yono Apps, Yono Rummy 2026, rummy bonus, yono app list",
+      },
       { name: "author", content: "YONOGAMESLITE" },
-      { property: "og:title", content: "YONOGAMESLITE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus" },
-      { property: "og:description", content: "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus." },
+      {
+        property: "og:title",
+        content: "YONOGAMESLITE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus",
+      },
+      {
+        property: "og:description",
+        content:
+          "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "YONOGAMESLITE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus" },
-      { name: "twitter:description", content: "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png" },
+      {
+        name: "twitter:title",
+        content: "YONOGAMESLITE — Download All Yono Apps | ₹55 to ₹500 Sign Up Bonus",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "YONOGAMESLITE - Download all Yono real money gaming apps in one place. Rummy, Slots, Bingo, Spin & Arcade with ₹55 to ₹500 sign up bonus.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72f6bc75-b49e-4c20-bba9-b26a0def71ac/id-preview-97c0b93b--583cea81-f9c6-4dda-bdf9-feb1dd1e9492.lovable.app-1783961248786.png",
+      },
     ],
     links: [
       {
@@ -97,7 +128,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "stylesheet", href: yonoCss },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700;800;900&display=swap",
+      },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],
   }),
@@ -116,6 +150,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Scripts />
+        <SpeedInsights />
       </body>
     </html>
   );
