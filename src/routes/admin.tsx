@@ -422,7 +422,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
                 </div>
                 <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
                   <span style={{ color: "#475569", fontSize: 13 }}>{a.genre ?? "Rummy"}</span>
-                  {a.section === "others" && <span style={badgeBlue}>OTHERS GAME</span>}
+                  {a.section === "others" && <span style={badgeBlue}>OTHER APP</span>}
                   {(() => { const st = effectiveStatus(a, Date.now()); return st === "published" ? null : <span style={st === "upcoming" ? badgeAmber : badgeGreenSm}>{STATUS_LABEL[st]}</span>; })()}
                   {a.recommended && <span style={badgeBlue}>RECOMMENDED</span>}
                   {a.popup && <span style={badgeBlue}>POPUP ON</span>}
@@ -520,7 +520,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
               <label style={{ ...checkRow, background: "#eff6ff", borderColor: "#bfdbfe" }}>
                 <input type="checkbox" checked={edit.draft.section === "others"}
                   onChange={(e) => setEdit({ ...edit, draft: { ...edit.draft, section: e.target.checked ? "others" : undefined } })} />
-                <span>Mark as <strong>Others Game</strong> — appears in the "Others Game" folder tab instead of the All Apps list.</span>
+                <span>Mark as <strong>Other App</strong> — appears in the "Other Apps" tab instead of the All Apps list.</span>
               </label>
             </div>
 

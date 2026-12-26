@@ -38,7 +38,7 @@ const CARD_THEME_KEY = "yge_site_card_theme";
 
 function Index() {
   const getCloudSettings = useServerFn(getAppSettings);
-  const [tab, setTab] = useState<"all" | "new" | "upcoming">("all");
+  const [tab, setTab] = useState<"all" | "others" | "upcoming">("all");
   const [cardTheme, setCardTheme] = useState<CardTheme>("photo");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -86,8 +86,9 @@ function Index() {
   };
 
   const filtered = useMemo(() => {
-    let list = tab === "upcoming" ? apps.filter((a) => isUpcoming(a.name)) : liveApps.slice();
-    if (tab === "new") list = list.filter((a) => a.category === "new" || a.tag === "new" || a.status === "new" || a.status === "latest" || a.status === "upcoming");
+    if (tab === "upcoming") return apps.filter((a) => isUpcoming(a.name));
+    // Apps marked "Others Game" in Admin live in the Other Apps tab instead of All Apps.
+    const list = liveApps.filter((a) => (a.section === "others") === (tab === "others"));
     return list;
   }, [tab, apps, liveApps, isUpcoming]);
 
@@ -154,9 +155,9 @@ function Index() {
         <div className="container">
           <div className="apps-header">
             <div className="tabs">
-              {(["all", "new", "upcoming"] as const).map((t) => (
+              {(["all", "others", "upcoming"] as const).map((t) => (
                 <button key={t} className={`tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-                  {t === "all" ? "All Apps" : t === "new" ? "New Apps" : "Upcoming"}
+                  {t === "all" ? "All Apps" : t === "others" ? "Other Apps" : "Upcoming"}
                 </button>
               ))}
             </div>
@@ -209,7 +210,7 @@ function Index() {
             <div className="empty-state" style={{ display: "block" }}>
               <div className="empty-emoji">🎰</div>
               <h4>{tab === "upcoming" ? "NO UPCOMING APPS RIGHT NOW!" : "No apps found"}</h4>
-              <p>{tab === "upcoming" ? "Check back soon for upcoming Yono apps." : "Check back soon for new apps."}</p>
+              <p>{tab === "upcoming" ? "Check back soon for upcoming Yono apps." : tab === "others" ? "Other apps will appear here soon." : "Check back soon for new apps."}</p>
             </div>
           )}
         </div>
