@@ -9,9 +9,17 @@ export const Route = createFileRoute("/luxe/")({
   head: () => ({
     meta: [
       { title: "Aurum Atelier — Handcrafted 22k Gold Fine Jewellery" },
-      { name: "description", content: "Aurum Atelier crafts made-to-order 22k gold fine jewellery. Timeless design, master goldsmiths, private viewings in Mumbai." },
+      {
+        name: "description",
+        content:
+          "Aurum Atelier crafts made-to-order 22k gold fine jewellery. Timeless design, master goldsmiths, private viewings in Mumbai.",
+      },
       { property: "og:title", content: "Aurum Atelier — Handcrafted 22k Gold Fine Jewellery" },
-      { property: "og:description", content: "Made-to-order 22k gold fine jewellery, hand-finished by master goldsmiths since 1984." },
+      {
+        property: "og:description",
+        content:
+          "Made-to-order 22k gold fine jewellery, hand-finished by master goldsmiths since 1984.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -20,14 +28,30 @@ export const Route = createFileRoute("/luxe/")({
 });
 
 const MARQUEE = [
-  "22 Karat Gold", "Made To Order", "Master Goldsmiths", "Lifetime Care",
-  "Ethically Sourced", "Private Viewings",
+  "22 Karat Gold",
+  "Made To Order",
+  "Master Goldsmiths",
+  "Lifetime Care",
+  "Ethically Sourced",
+  "Private Viewings",
 ];
 
 const SERVICES = [
-  { n: "01", t: "Bespoke Commissions", d: "A private design dialogue: sketch, wax model, and hand-finish — one piece, made only for you." },
-  { n: "02", t: "Bridal Ateliers", d: "Complete trousseau sets designed around your ceremony, delivered in heirloom presentation cases." },
-  { n: "03", t: "Restoration", d: "Heritage pieces re-polished, re-set and structurally renewed by our conservation bench." },
+  {
+    n: "01",
+    t: "Bespoke Commissions",
+    d: "A private design dialogue: sketch, wax model, and hand-finish — one piece, made only for you.",
+  },
+  {
+    n: "02",
+    t: "Bridal Ateliers",
+    d: "Complete trousseau sets designed around your ceremony, delivered in heirloom presentation cases.",
+  },
+  {
+    n: "03",
+    t: "Restoration",
+    d: "Heritage pieces re-polished, re-set and structurally renewed by our conservation bench.",
+  },
 ];
 
 const PIECES = [
@@ -37,16 +61,31 @@ const PIECES = [
 ];
 
 const QUOTES = [
-  { q: "The most quietly confident jewellery house in the country. Nothing shouts; everything lasts.", a: "Vogue India" },
-  { q: "My grandmother's collar was reborn here. I cried when I opened the case.", a: "Ananya R., Client" },
-  { q: "Six months of correspondence for one ring — and worth every letter.", a: "D. Mehta, Client" },
+  {
+    q: "The most quietly confident jewellery house in the country. Nothing shouts; everything lasts.",
+    a: "Vogue India",
+  },
+  {
+    q: "My grandmother's collar was reborn here. I cried when I opened the case.",
+    a: "Ananya R., Client",
+  },
+  {
+    q: "Six months of correspondence for one ring — and worth every letter.",
+    a: "D. Mehta, Client",
+  },
 ];
 
 function LuxeHome() {
   return (
     <>
       <section className="lx-hero">
-        <img src={heroImg} alt="22 karat gold collar necklace on black silk" className="lx-hero-img" width={1600} height={1200} />
+        <img
+          src={heroImg}
+          alt="22 karat gold collar necklace on black silk"
+          className="lx-hero-img"
+          width={1600}
+          height={1200}
+        />
         <div className="lx-wrap lx-hero-inner">
           <p className="lx-eyebrow">Est. 1984 · Mumbai</p>
           <h1>
@@ -57,8 +96,12 @@ function LuxeHome() {
             finished by a single goldsmith — and signed.
           </p>
           <div className="lx-hero-cta">
-            <Link to="/luxe/collections" className="lx-btn lx-btn-solid">View collections</Link>
-            <Link to="/luxe/contact" className="lx-btn lx-btn-ghost">Book a viewing</Link>
+            <Link to="/luxe/collections" className="lx-btn lx-btn-solid">
+              View collections
+            </Link>
+            <Link to="/luxe/contact" className="lx-btn lx-btn-ghost">
+              Book a viewing
+            </Link>
           </div>
         </div>
       </section>
@@ -84,17 +127,34 @@ function LuxeHome() {
               only the clientele has changed.
             </p>
             <div className="lx-stats">
-              <div><b>1984</b><small>Founded</small></div>
-              <div><b>11</b><small>Artisans</small></div>
-              <div><b>22k</b><small>Pure gold</small></div>
+              <div>
+                <b>1984</b>
+                <small>Founded</small>
+              </div>
+              <div>
+                <b>11</b>
+                <small>Artisans</small>
+              </div>
+              <div>
+                <b>22k</b>
+                <small>Pure gold</small>
+              </div>
             </div>
             <div style={{ marginTop: 30 }}>
-              <Link to="/luxe/about" className="lx-btn">Our story</Link>
+              <Link to="/luxe/about" className="lx-btn">
+                Our story
+              </Link>
             </div>
           </Reveal>
           <Reveal delay={120}>
             <div className="lx-frame">
-              <img src={atelierImg} alt="Goldsmith hand-finishing a ring at the atelier bench" loading="lazy" width={1200} height={900} />
+              <img
+                src={atelierImg}
+                alt="Goldsmith hand-finishing a ring at the atelier bench"
+                loading="lazy"
+                width={1200}
+                height={900}
+              />
             </div>
           </Reveal>
         </div>
@@ -145,7 +205,9 @@ function LuxeHome() {
             ))}
           </div>
           <div style={{ marginTop: 34 }}>
-            <Link to="/luxe/collections" className="lx-btn">See all pieces</Link>
+            <Link to="/luxe/collections" className="lx-btn">
+              See all pieces
+            </Link>
           </div>
         </div>
       </section>
@@ -181,7 +243,9 @@ function LuxeHome() {
             <p className="lx-muted" style={{ maxWidth: 520, margin: "0 auto 30px" }}>
               Viewings are one-to-one, by appointment, at our Marine Drive salon.
             </p>
-            <Link to="/luxe/contact" className="lx-btn lx-btn-solid">Request an appointment</Link>
+            <Link to="/luxe/contact" className="lx-btn lx-btn-solid">
+              Request an appointment
+            </Link>
           </Reveal>
         </div>
       </section>

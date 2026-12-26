@@ -10,9 +10,16 @@ export const Route = createFileRoute("/luxe/collections")({
   head: () => ({
     meta: [
       { title: "Collections — Aurum Atelier | Rings, Parures & Bridal Gold" },
-      { name: "description", content: "Browse Aurum Atelier collections: solitaire rings, bridal parures, collars and heirloom restorations in hand-finished 22k gold." },
+      {
+        name: "description",
+        content:
+          "Browse Aurum Atelier collections: solitaire rings, bridal parures, collars and heirloom restorations in hand-finished 22k gold.",
+      },
       { property: "og:title", content: "Collections — Aurum Atelier" },
-      { property: "og:description", content: "Rings, parures, collars and bridal gold, hand-finished and made to order." },
+      {
+        property: "og:description",
+        content: "Rings, parures, collars and bridal gold, hand-finished and made to order.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,12 +30,48 @@ export const Route = createFileRoute("/luxe/collections")({
 type Piece = { name: string; cat: string; price: string; img: string; note: string };
 
 const PIECES: Piece[] = [
-  { name: "Solitaire Aureus", cat: "Rings", price: "From ₹1,85,000", img: ringImg, note: "Channel-set brilliants, 22k band" },
-  { name: "Vivienne Parure", cat: "Bridal", price: "From ₹4,20,000", img: setImg, note: "Bangle, earrings and pendant" },
-  { name: "Regalia Collar", cat: "Necklaces", price: "From ₹7,60,000", img: heroImg, note: "Hand-granulated fringe collar" },
-  { name: "Ember Band", cat: "Rings", price: "From ₹94,000", img: ringImg, note: "Polished 22k, engraved interior" },
-  { name: "Kalbadevi Suite", cat: "Bridal", price: "From ₹5,80,000", img: setImg, note: "Seven-piece trousseau set" },
-  { name: "Atelier Archive", cat: "Restoration", price: "On request", img: atelierImg, note: "Heirloom renewal, by assessment" },
+  {
+    name: "Solitaire Aureus",
+    cat: "Rings",
+    price: "From ₹1,85,000",
+    img: ringImg,
+    note: "Channel-set brilliants, 22k band",
+  },
+  {
+    name: "Vivienne Parure",
+    cat: "Bridal",
+    price: "From ₹4,20,000",
+    img: setImg,
+    note: "Bangle, earrings and pendant",
+  },
+  {
+    name: "Regalia Collar",
+    cat: "Necklaces",
+    price: "From ₹7,60,000",
+    img: heroImg,
+    note: "Hand-granulated fringe collar",
+  },
+  {
+    name: "Ember Band",
+    cat: "Rings",
+    price: "From ₹94,000",
+    img: ringImg,
+    note: "Polished 22k, engraved interior",
+  },
+  {
+    name: "Kalbadevi Suite",
+    cat: "Bridal",
+    price: "From ₹5,80,000",
+    img: setImg,
+    note: "Seven-piece trousseau set",
+  },
+  {
+    name: "Atelier Archive",
+    cat: "Restoration",
+    price: "On request",
+    img: atelierImg,
+    note: "Heirloom renewal, by assessment",
+  },
 ];
 
 const CATS = ["All", "Rings", "Bridal", "Necklaces", "Restoration"] as const;
@@ -47,8 +90,8 @@ function LuxeCollections() {
               Pieces currently <span className="lx-gold-text">on the bench</span>
             </h1>
             <p className="lx-muted" style={{ maxWidth: 540 }}>
-              Each design can be adjusted in metal weight, stone and proportion. Lead time is six
-              to fourteen weeks.
+              Each design can be adjusted in metal weight, stone and proportion. Lead time is six to
+              fourteen weeks.
             </p>
           </Reveal>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 30 }}>
@@ -75,7 +118,9 @@ function LuxeCollections() {
                   <img src={p.img} alt={p.name} loading="lazy" width={1000} height={1200} />
                   <div className="lx-piece-body">
                     <h3>{p.name}</h3>
-                    <p className="lx-muted" style={{ fontSize: 13, margin: "4px 0 8px" }}>{p.note}</p>
+                    <p className="lx-muted" style={{ fontSize: 13, margin: "4px 0 8px" }}>
+                      {p.note}
+                    </p>
                     <em>{p.price}</em>
                   </div>
                 </article>
@@ -83,7 +128,9 @@ function LuxeCollections() {
             ))}
           </div>
           <div style={{ marginTop: 40 }}>
-            <Link to="/luxe/contact" className="lx-btn lx-btn-solid">Enquire about a piece</Link>
+            <Link to="/luxe/contact" className="lx-btn lx-btn-solid">
+              Enquire about a piece
+            </Link>
           </div>
         </div>
       </section>

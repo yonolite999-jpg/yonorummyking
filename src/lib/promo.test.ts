@@ -7,10 +7,20 @@ const launch = Date.parse("2027-01-10T10:00:00Z");
 
 describe("automatic launch status", () => {
   it("stays upcoming until the launch time", () => {
-    expect(effectiveStatus({ ...base, status: "upcoming", launchAt: "2027-01-10T10:00:00Z" }, launch - 1)).toBe("upcoming");
+    expect(
+      effectiveStatus(
+        { ...base, status: "upcoming", launchAt: "2027-01-10T10:00:00Z" },
+        launch - 1,
+      ),
+    ).toBe("upcoming");
   });
   it("switches to the configured status when the countdown reaches zero", () => {
-    const app: App = { ...base, status: "upcoming", launchAt: "2027-01-10T10:00:00Z", afterLaunch: "published" };
+    const app: App = {
+      ...base,
+      status: "upcoming",
+      launchAt: "2027-01-10T10:00:00Z",
+      afterLaunch: "published",
+    };
     expect(effectiveStatus(app, launch)).toBe("published");
     expect(effectiveStatus({ ...app, afterLaunch: "latest" }, launch + 5)).toBe("latest");
   });
@@ -25,7 +35,10 @@ describe("popup selection", () => {
       { ...base, name: "Hidden", status: "upcoming", popup: true, hidden: true },
       { ...base, name: "Old", status: "published", popup: true },
     ];
-    expect(popupCandidates(apps, 0).map((c) => `${c.app.name}:${c.kind}`)).toEqual(["Soon:upcoming", "New One:launch"]);
+    expect(popupCandidates(apps, 0).map((c) => `${c.app.name}:${c.kind}`)).toEqual([
+      "Soon:upcoming",
+      "New One:launch",
+    ]);
   });
 });
 
@@ -49,7 +62,12 @@ describe("popup frequency", () => {
 
 describe("countdown", () => {
   it("splits the remaining time and stops at zero", () => {
-    expect(splitCountdown(((1 * 24 + 20) * 60 + 27) * 60_000 + 15_000, 0)).toEqual({ days: 1, hours: 20, minutes: 27, seconds: 15 });
+    expect(splitCountdown(((1 * 24 + 20) * 60 + 27) * 60_000 + 15_000, 0)).toEqual({
+      days: 1,
+      hours: 20,
+      minutes: 27,
+      seconds: 15,
+    });
     expect(splitCountdown(0, 5000)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 });

@@ -7,9 +7,16 @@ export const Route = createFileRoute("/luxe/about")({
   head: () => ({
     meta: [
       { title: "The Maison — Aurum Atelier | Master Goldsmiths Since 1984" },
-      { name: "description", content: "Inside Aurum Atelier: eleven artisans, granulation and repoussé by hand, and a four-decade obsession with 22k gold." },
+      {
+        name: "description",
+        content:
+          "Inside Aurum Atelier: eleven artisans, granulation and repoussé by hand, and a four-decade obsession with 22k gold.",
+      },
       { property: "og:title", content: "The Maison — Aurum Atelier" },
-      { property: "og:description", content: "Eleven artisans, one bench, four decades of hand-finished 22k gold jewellery." },
+      {
+        property: "og:description",
+        content: "Eleven artisans, one bench, four decades of hand-finished 22k gold jewellery.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,10 +25,26 @@ export const Route = createFileRoute("/luxe/about")({
 });
 
 const TIMELINE = [
-  { y: "1984", t: "One bench", d: "Founder Ratan Sheth opens a single-room workshop off Kalbadevi with a loupe and a blowtorch." },
-  { y: "1997", t: "The granulation revival", d: "The atelier rebuilds a lost Deccan granulation technique for a museum commission." },
-  { y: "2009", t: "Marine Drive salon", d: "A private, appointment-only salon opens overlooking the bay." },
-  { y: "2026", t: "Eleven hands", d: "Still made to order. Still signed by the goldsmith who finished it." },
+  {
+    y: "1984",
+    t: "One bench",
+    d: "Founder Ratan Sheth opens a single-room workshop off Kalbadevi with a loupe and a blowtorch.",
+  },
+  {
+    y: "1997",
+    t: "The granulation revival",
+    d: "The atelier rebuilds a lost Deccan granulation technique for a museum commission.",
+  },
+  {
+    y: "2009",
+    t: "Marine Drive salon",
+    d: "A private, appointment-only salon opens overlooking the bay.",
+  },
+  {
+    y: "2026",
+    t: "Eleven hands",
+    d: "Still made to order. Still signed by the goldsmith who finished it.",
+  },
 ];
 
 function LuxeAbout() {
@@ -45,19 +68,40 @@ function LuxeAbout() {
 
       <section className="lx-section">
         <div className="lx-wrap lx-split">
-          <Reveal><div className="lx-frame"><img src={atelierImg} alt="Master goldsmith at work" loading="lazy" width={1200} height={900} /></div></Reveal>
+          <Reveal>
+            <div className="lx-frame">
+              <img
+                src={atelierImg}
+                alt="Master goldsmith at work"
+                loading="lazy"
+                width={1200}
+                height={900}
+              />
+            </div>
+          </Reveal>
           <Reveal delay={120}>
             <p className="lx-eyebrow">Craft</p>
-            <h2 style={{ fontSize: "clamp(30px,4.4vw,46px)", margin: "14px 0 16px" }}>Hand tools, mostly</h2>
+            <h2 style={{ fontSize: "clamp(30px,4.4vw,46px)", margin: "14px 0 16px" }}>
+              Hand tools, mostly
+            </h2>
             <p className="lx-muted">
-              Wax carving, lost-wax casting, granulation, repoussé, hand-engraving and a final
-              agate burnish. Machines assist; they never decide. Every stone is set under a loupe,
-              and every finished piece rests a week before it leaves the bench.
+              Wax carving, lost-wax casting, granulation, repoussé, hand-engraving and a final agate
+              burnish. Machines assist; they never decide. Every stone is set under a loupe, and
+              every finished piece rests a week before it leaves the bench.
             </p>
             <div className="lx-stats">
-              <div><b>200</b><small>Pieces a year</small></div>
-              <div><b>6–14</b><small>Weeks to make</small></div>
-              <div><b>∞</b><small>Lifetime care</small></div>
+              <div>
+                <b>200</b>
+                <small>Pieces a year</small>
+              </div>
+              <div>
+                <b>6–14</b>
+                <small>Weeks to make</small>
+              </div>
+              <div>
+                <b>∞</b>
+                <small>Lifetime care</small>
+              </div>
             </div>
           </Reveal>
         </div>
@@ -98,11 +142,21 @@ function LuxeAbout() {
               certification. Provenance papers travel with the piece.
             </p>
             <div style={{ marginTop: 28 }}>
-              <Link to="/luxe/contact" className="lx-btn">Speak with the atelier</Link>
+              <Link to="/luxe/contact" className="lx-btn">
+                Speak with the atelier
+              </Link>
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <div className="lx-frame"><img src={ringImg} alt="Gold band with channel-set diamonds" loading="lazy" width={1000} height={1200} /></div>
+            <div className="lx-frame">
+              <img
+                src={ringImg}
+                alt="Gold band with channel-set diamonds"
+                loading="lazy"
+                width={1000}
+                height={1200}
+              />
+            </div>
           </Reveal>
         </div>
       </section>

@@ -35,14 +35,21 @@ export const Route = createFileRoute("/app/$slug")({
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
-        ...(app ? [{ property: "og:image", content: app.img }, { name: "twitter:image", content: app.img }] : []),
+        ...(app
+          ? [
+              { property: "og:image", content: app.img },
+              { name: "twitter:image", content: app.img },
+            ]
+          : []),
       ],
     };
   },
   notFoundComponent: () => (
     <main className="app-detail-page app-detail-missing">
       <h1>App not found</h1>
-      <Link to="/" className="detail-primary-action">Back to all apps</Link>
+      <Link to="/" className="detail-primary-action">
+        Back to all apps
+      </Link>
     </main>
   ),
 });
@@ -53,7 +60,12 @@ function getAppDescription(app: App) {
   if (lower.includes("rummy")) {
     return `${name} is a card-gaming app made for players who enjoy quick rummy tables and simple mobile play. New users can explore a welcome offer from ₹${app.bonusLow} to ₹${app.bonusHigh}, while withdrawals start from ₹${app.min}. The app brings tournaments, table choices and account tools together in one easy experience.`;
   }
-  if (lower.includes("slot") || lower.includes("spin") || lower.includes("777") || lower.includes("jackpot")) {
+  if (
+    lower.includes("slot") ||
+    lower.includes("spin") ||
+    lower.includes("777") ||
+    lower.includes("jackpot")
+  ) {
     return `${name} brings colourful slots, spin rounds and quick-play entertainment to mobile. Its current welcome offer ranges from ₹${app.bonusLow} to ₹${app.bonusHigh}, with a minimum withdrawal of ₹${app.min}. The interface is designed for fast game discovery, smooth navigation and easy access to account features.`;
   }
   if (lower.includes("arcade") || lower.includes("game")) {
@@ -66,14 +78,21 @@ function getAppDescription(app: App) {
 }
 
 function DownloadIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14" /></svg>;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14" />
+    </svg>
+  );
 }
 
 function AppDetail() {
   const getCloudSettings = useServerFn(getAppSettings);
   const { slug } = Route.useParams();
   const [app, setApp] = useState<App | undefined>(() => {
-    const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+    const apps = applyAppOverrides(
+      [...loadAddedApps(), ...DEFAULT_APPS],
+      loadOverrides(OVERRIDES_KEY),
+    );
     return findAppBySlug(apps, slug);
   });
   const [ready, setReady] = useState(() => Boolean(app));
@@ -82,16 +101,25 @@ function AppDetail() {
 
   useEffect(() => {
     const refresh = () => {
-      const apps = applyAppOverrides([...loadAddedApps(), ...DEFAULT_APPS], loadOverrides(OVERRIDES_KEY));
+      const apps = applyAppOverrides(
+        [...loadAddedApps(), ...DEFAULT_APPS],
+        loadOverrides(OVERRIDES_KEY),
+      );
       const found = findAppBySlug(apps, slug);
       setApp(found);
       if (found) setReady(true);
     };
     refresh();
-    void getCloudSettings().then((settings) => {
-      const apps = applyAppOverrides([...settings.addedApps, ...DEFAULT_APPS], settings.appOverrides);
-      setApp(findAppBySlug(apps, slug));
-    }).catch(() => {}).finally(() => setReady(true));
+    void getCloudSettings()
+      .then((settings) => {
+        const apps = applyAppOverrides(
+          [...settings.addedApps, ...DEFAULT_APPS],
+          settings.appOverrides,
+        );
+        setApp(findAppBySlug(apps, slug));
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
     window.addEventListener("storage", refresh);
     window.addEventListener("yge:overrides-changed", refresh);
     return () => {
@@ -123,7 +151,9 @@ function AppDetail() {
 
   const sharePage = async () => {
     if (navigator.share) {
-      await navigator.share({ title: app.name, text: `Check out ${app.name}`, url: window.location.href }).catch(() => undefined);
+      await navigator
+        .share({ title: app.name, text: `Check out ${app.name}`, url: window.location.href })
+        .catch(() => undefined);
       return;
     }
     await copyPage();
@@ -135,12 +165,22 @@ function AppDetail() {
     <main className="app-detail-page">
       <div className="detail-shell">
         <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><span>›</span><Link to="/">Apps</Link><span>›</span><strong>{app.name}</strong>
+          <Link to="/">Home</Link>
+          <span>›</span>
+          <Link to="/">Apps</Link>
+          <span>›</span>
+          <strong>{app.name}</strong>
         </nav>
 
         <section className="detail-identity">
           <div className="detail-logo-wrap">
-            <img src={app.img} alt={`${app.name} logo`} onError={(event) => { event.currentTarget.src = "/logo.jpg"; }} />
+            <img
+              src={app.img}
+              alt={`${app.name} logo`}
+              onError={(event) => {
+                event.currentTarget.src = "/logo.jpg";
+              }}
+            />
             <span>APP</span>
             <AppSticker tag={app.tag} />
           </div>
@@ -148,35 +188,80 @@ function AppDetail() {
             <h1>{app.name}</h1>
             <p>Mobile gaming app</p>
             <div className="detail-tools">
-              <button type="button" onClick={sharePage} aria-label={`Share ${app.name}`}>↗ <span>Share</span></button>
-              <button type="button" onClick={copyPage} aria-label={`Copy ${app.name} page link`}>▣ <span>Copy</span></button>
+              <button type="button" onClick={sharePage} aria-label={`Share ${app.name}`}>
+                ↗ <span>Share</span>
+              </button>
+              <button type="button" onClick={copyPage} aria-label={`Copy ${app.name} page link`}>
+                ▣ <span>Copy</span>
+              </button>
             </div>
           </div>
         </section>
 
         <section className="detail-status" aria-label="App availability">
-          <div><span className="detail-live-dot" /><div><strong>{upcoming ? "COMING SOON" : "AVAILABLE NOW"}</strong><small>{upcoming && launchDate ? `Launch: ${launchDate}` : "Download link status"}</small></div></div>
-          <div className="detail-rating"><small>USER RATING</small><strong>★ 4.9</strong></div>
+          <div>
+            <span className="detail-live-dot" />
+            <div>
+              <strong>{upcoming ? "COMING SOON" : "AVAILABLE NOW"}</strong>
+              <small>
+                {upcoming && launchDate ? `Launch: ${launchDate}` : "Download link status"}
+              </small>
+            </div>
+          </div>
+          <div className="detail-rating">
+            <small>USER RATING</small>
+            <strong>★ 4.9</strong>
+          </div>
         </section>
 
         <section className="detail-facts">
-          <article><small>WELCOME BONUS</small><strong>₹{app.bonusLow}–₹{app.bonusHigh}</strong></article>
-          <article><small>MIN. WITHDRAWAL</small><strong>₹{app.min}</strong></article>
+          <article>
+            <small>WELCOME BONUS</small>
+            <strong>
+              ₹{app.bonusLow}–₹{app.bonusHigh}
+            </strong>
+          </article>
+          <article>
+            <small>MIN. WITHDRAWAL</small>
+            <strong>₹{app.min}</strong>
+          </article>
         </section>
 
         <section className="detail-actions">
           {upcoming ? (
             <div className="detail-upcoming">
               <strong>Launching soon</strong>
-              {launchAt !== null && app.countdown !== false && <Countdown target={launchAt} now={now} variant="dark" />}
+              {launchAt !== null && app.countdown !== false && (
+                <Countdown target={launchAt} now={now} variant="dark" />
+              )}
               <small>Download opens after the countdown.</small>
             </div>
           ) : downloadUrl ? (
-            <a className="detail-primary-action" href={downloadUrl} target="_blank" rel="noopener noreferrer"><DownloadIcon /> Download {app.name}</a>
+            <a
+              className="detail-primary-action"
+              href={downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <DownloadIcon /> Download {app.name}
+            </a>
           ) : (
-            <button type="button" className="detail-primary-action is-disabled" onClick={() => showNotice(`Download link for ${app.name} is not available yet.`)}><DownloadIcon /> Download unavailable</button>
+            <button
+              type="button"
+              className="detail-primary-action is-disabled"
+              onClick={() => showNotice(`Download link for ${app.name} is not available yet.`)}
+            >
+              <DownloadIcon /> Download unavailable
+            </button>
           )}
-          <a className="detail-telegram-action" href={appTelegram} target="_blank" rel="noopener noreferrer">✦ Join Telegram Channel</a>
+          <a
+            className="detail-telegram-action"
+            href={appTelegram}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ✦ Join Telegram Channel
+          </a>
         </section>
 
         <section className="detail-about">
@@ -184,16 +269,46 @@ function AppDetail() {
           <h2>Discover {app.name}</h2>
           <p>{getAppDescription(app)}</p>
           <div className="detail-feature-grid">
-            <div><span>✓</span><p><strong>Quick access</strong><small>Simple mobile navigation</small></p></div>
-            <div><span>✓</span><p><strong>Flexible games</strong><small>Multiple play choices</small></p></div>
-            <div><span>✓</span><p><strong>Clear rewards</strong><small>Offer details at a glance</small></p></div>
-            <div><span>✓</span><p><strong>Mobile ready</strong><small>Made for phone screens</small></p></div>
+            <div>
+              <span>✓</span>
+              <p>
+                <strong>Quick access</strong>
+                <small>Simple mobile navigation</small>
+              </p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>
+                <strong>Flexible games</strong>
+                <small>Multiple play choices</small>
+              </p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>
+                <strong>Clear rewards</strong>
+                <small>Offer details at a glance</small>
+              </p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p>
+                <strong>Mobile ready</strong>
+                <small>Made for phone screens</small>
+              </p>
+            </div>
           </div>
-          <p className="detail-disclaimer">18+ only. Games may involve financial risk. Review the app's terms and play responsibly.</p>
+          <p className="detail-disclaimer">
+            18+ only. Games may involve financial risk. Review the app's terms and play responsibly.
+          </p>
         </section>
       </div>
 
-      {notice && <div className="detail-toast" role="status">{notice}</div>}
+      {notice && (
+        <div className="detail-toast" role="status">
+          {notice}
+        </div>
+      )}
     </main>
   );
 }

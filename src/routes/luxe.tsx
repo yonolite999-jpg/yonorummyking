@@ -50,7 +50,11 @@ function LuxeLayout() {
             <Link to="/luxe/contact" className="lx-btn lx-btn-solid lx-cta-desktop">
               Book a viewing
             </Link>
-            <button className="lx-burger" aria-label="Toggle menu" onClick={() => setOpen((v) => !v)}>
+            <button
+              className="lx-burger"
+              aria-label="Toggle menu"
+              onClick={() => setOpen((v) => !v)}
+            >
               {open ? "\u2715" : "\u2630"}
             </button>
           </div>
@@ -90,7 +94,9 @@ function LuxeLayout() {
               </span>
             </div>
           </div>
-          <p className="lx-copy">© {new Date().getFullYear()} Aurum Atelier. All rights reserved.</p>
+          <p className="lx-copy">
+            © {new Date().getFullYear()} Aurum Atelier. All rights reserved.
+          </p>
         </div>
       </footer>
     </div>

@@ -12,7 +12,11 @@ export function launchTime(app: Pick<App, "launchAt">): number | null {
 export function effectiveStatus(app: App, now: number): AppStatus {
   const base: AppStatus =
     app.status ??
-    (app.section === "upcoming" ? "upcoming" : app.tag === "new" || app.category === "new" ? "new" : "published");
+    (app.section === "upcoming"
+      ? "upcoming"
+      : app.tag === "new" || app.category === "new"
+        ? "new"
+        : "published");
   if (base !== "upcoming") return base;
   const time = launchTime(app);
   if (time !== null && now >= time) return app.afterLaunch ?? "new";
@@ -37,15 +41,25 @@ export function popupCandidates(apps: App[], now: number): PopupCandidate[] {
   for (const app of apps) {
     if (!isVisible(app) || app.popup !== true) continue;
     const status = effectiveStatus(app, now);
-    if (status === "upcoming") upcoming.push({ kind: "upcoming", app, key: `${slugify(app.name)}:upcoming` });
-    else if (status === "new" || status === "latest") launched.push({ kind: "launch", app, key: `${slugify(app.name)}:launch` });
+    if (status === "upcoming")
+      upcoming.push({ kind: "upcoming", app, key: `${slugify(app.name)}:upcoming` });
+    else if (status === "new" || status === "latest")
+      launched.push({ kind: "launch", app, key: `${slugify(app.name)}:launch` });
   }
   return [...upcoming, ...launched];
 }
 
-export type PopupHistory = { lastSeen: number | null; seenThisSession: boolean; seenThisVisit: boolean };
+export type PopupHistory = {
+  lastSeen: number | null;
+  seenThisSession: boolean;
+  seenThisVisit: boolean;
+};
 
-export function shouldShowPopup(frequency: PopupFrequency | undefined, history: PopupHistory, now: number): boolean {
+export function shouldShowPopup(
+  frequency: PopupFrequency | undefined,
+  history: PopupHistory,
+  now: number,
+): boolean {
   if (history.seenThisVisit) return false;
   switch (frequency ?? "session") {
     case "always":
