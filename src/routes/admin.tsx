@@ -62,7 +62,47 @@ function fromLocalInput(value: string): string | undefined {
 
 const STATUS_LABEL: Record<AppStatus, string> = { upcoming: "UPCOMING", new: "NEW", latest: "LATEST", published: "PUBLISHED" };
 
-function compressImage(file: File, maxSide = 512): Promise<string> {
+// Photos are stored inside the settings themselves, and every save sends all of them at once.
+// Hosts cap the size of one request (Vercel: 4.5 MB), so photos are kept small enough for 100+ apps.
+const ICON_SIDE = 256;
+const ICON_MAX_CHARS = 40_000;
+const BG_SIDE = 720;
+const BG_MAX_CHARS = 160_000;
+const shrunkCache = new Map<string, string>();
+
+/** Re-encodes an already stored photo at a smaller size; returns it unchanged when it is small or not an uploaded photo. */
+function shrinkDataUrl(src: string | undefined, maxSide: number, maxChars: number): Promise<string | undefined> {
+  if (!src || !src.startsWith("data:image/") || src.length <= maxChars) return Promise.resolve(src);
+  const cached = shrunkCache.get(src);
+  if (cached) return Promise.resolve(cached);
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onerror = () => resolve(src);
+    image.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) return resolve(src);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const out = canvas.toDataURL("image/webp", 0.7);
+      const best = out.length < src.length ? out : src;
+      shrunkCache.set(src, best);
+      resolve(best);
+    };
+    image.src = src;
+  });
+}
+
+async function slimApp<T extends Partial<App>>(app: T): Promise<T> {
+  const img = await shrinkDataUrl(app.img, ICON_SIDE, ICON_MAX_CHARS);
+  const popupBg = await shrinkDataUrl(app.popupBg, BG_SIDE, BG_MAX_CHARS);
+  if (img === app.img && popupBg === app.popupBg) return app;
+  return { ...app, ...(img !== app.img ? { img } : {}), ...(popupBg !== app.popupBg ? { popupBg } : {}) };
+}
+
+function compressImage(file: File, maxSide = ICON_SIDE): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) return reject(new Error("Please select an image file"));
     if (file.size > 8 * 1024 * 1024) return reject(new Error("Image must be smaller than 8 MB"));
@@ -79,7 +119,7 @@ function compressImage(file: File, maxSide = 512): Promise<string> {
         const context = canvas.getContext("2d");
         if (!context) return reject(new Error("Could not process this image"));
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/webp", 0.82));
+        resolve(canvas.toDataURL("image/webp", 0.7));
       };
       image.src = String(reader.result);
     };
@@ -159,18 +199,23 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   }, [getCloudSettings]);
 
   const persist = async (nextOv: Overrides, nextAdded: App[], nextOrder: string[]) => {
+    let sizeMb = 0;
     try {
-      await saveCloudSettings({ data: {
-        password: ADMIN_PASSWORD,
-        settings: { appOverrides: nextOv, addedApps: nextAdded, appOrder: nextOrder },
-      } });
-      saveOverrides(OVERRIDES_KEY, nextOv);
-      saveAddedApps(nextAdded);
+      const slimOv: Overrides = {};
+      for (const [key, value] of Object.entries(nextOv)) slimOv[key] = await slimApp(value);
+      const slimAdded: App[] = [];
+      for (const app of nextAdded) slimAdded.push(await slimApp(app));
+      const settings = { appOverrides: slimOv, addedApps: slimAdded, appOrder: nextOrder };
+      sizeMb = JSON.stringify(settings).length / 1_000_000;
+      await saveCloudSettings({ data: { password: ADMIN_PASSWORD, settings } });
+      saveOverrides(OVERRIDES_KEY, slimOv);
+      saveAddedApps(slimAdded);
       saveOrder(nextOrder);
       window.dispatchEvent(new CustomEvent("yge:overrides-changed"));
       return true;
     } catch (error) {
-      setSaveErr(error instanceof Error ? error.message : "Save failed. Please try again.");
+      const detail = error instanceof Error && error.message ? error.message : "the server rejected the request";
+      setSaveErr(`Save failed: ${detail} (data sent: ${sizeMb.toFixed(1)} MB)`);
       return false;
     }
   };
@@ -265,7 +310,7 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     setUploading(true);
     setModalErr("");
     try {
-      const popupBg = await compressImage(file, 900);
+      const popupBg = await compressImage(file, BG_SIDE);
       setEdit((cur) => (cur ? { ...cur, draft: { ...cur.draft, popupBg } } : cur));
     } catch (error) {
       setModalErr(error instanceof Error ? error.message : "Image upload failed");
