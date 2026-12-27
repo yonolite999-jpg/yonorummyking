@@ -11,7 +11,6 @@ import {
   type PopupCandidate,
 } from "@/lib/promo";
 import { AppSticker } from "@/components/AppSticker";
-import launchFrame from "@/assets/launch-frame.webp.asset.json";
 
 /** Current time, ticking every second. Null until the page is running in the browser. */
 export function useNow(): number | null {
@@ -192,7 +191,7 @@ export function PromoPopup({ apps, now }: { apps: App[]; now: number | null }) {
   return (
     <div className={`promo-overlay${closing ? " is-closing" : ""}`} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div className={`promo-popup promo-popup-${kind}`} role="dialog" aria-modal="true" aria-labelledby="promo-popup-name">
-        <img className={`promo-frame${app.popupBg ? " promo-frame-custom" : ""}`} src={app.popupBg || launchFrame.url} alt="" width="1056" height="1504" decoding="async" />
+        <img className={`promo-frame${app.popupBg ? " promo-frame-custom" : ""}`} src={app.popupBg || "/launch-frame.webp"} alt="" width="1056" height="1504" decoding="async" />
         <button type="button" className="promo-close" aria-label="Close" onClick={close} ref={closeRef}>✕</button>
         <div className="promo-body">
           {kind === "launch" && <span className="promo-new-badge">NEW LAUNCH</span>}
